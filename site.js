@@ -1,8 +1,10 @@
 'use strict';
 
-// Adapt this guard when replacing the counter. Preserve any work in progress.
+// Preserve active burning animation or live dialog work before applying updates.
 function canApplyUpdate() {
-  return count === 0;
+  if (typeof __talismanBusy !== 'undefined' && __talismanBusy) return false;
+  if (typeof count !== 'undefined' && count !== 0) return false;
+  return true;
 }
 
 const installedMode = navigator.standalone === true ||

@@ -4,12 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="author" content="TaiOne">
-  <meta name="theme-color" content="#f5f3ec">
-  <meta name="description" content="talisman-maker — a simple offline counter for phones, tablets and desktops.">
+  <meta name="theme-color" content="#f2ede2">
+  <meta name="description" content="Talisman Maker — craft traditional-style paper talismans for playful venting or heartfelt blessings, burn them to take effect, or share high-res images offline.">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="talisman-maker">
-  <meta property="og:description" content="talisman-maker — a simple offline counter for phones, tablets and desktops.">
-  <title>talisman-maker</title>
+  <meta property="og:title" content="Talisman Maker">
+  <meta property="og:description" content="Craft traditional paper talismans for playful venting or heartfelt blessings. Burn to activate or export & share offline.">
+  <title>Talisman Maker</title>
   <!-- web:head -->
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icons/app-192.png">
@@ -24,25 +24,182 @@
   <!-- /web:head -->
 </head>
 <body>
-  <main>
-    <header>
-      <strong dir="ltr">talisman-maker</strong>
-      <small id="version" dir="ltr"></small>
-      <select id="language" aria-label="Language"></select>
-      <button id="help" aria-label="Help" aria-haspopup="dialog">?</button>
+  <main class="shell">
+    <header class="topbar">
+      <div class="title-group">
+        <strong id="appTitle" data-text="title">Talisman Maker</strong>
+        <span class="version-meta" dir="ltr"><small id="version"></small><small class="byline"> by TaiOne</small></span>
+      </div>
+      <button id="help" class="icon-btn" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
     </header>
-    <output id="value" dir="ltr">0</output>
-    <section dir="ltr">
-      <button id="subtract" aria-label="−1">−</button>
-      <button id="add" aria-label="+1">+</button>
-    </section>
-    <button id="reset" data-text="clear">Clear</button>
+
+    <div class="workspace">
+      <section class="stage-wrap" aria-label="Talisman preview">
+        <div class="stage" id="stage">
+          <canvas id="talismanCanvas" width="720" height="1440"></canvas>
+          <button id="rebrush" class="stage-pill" type="button">
+            <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16.5 9.5a6.5 6.5 0 1 1-1.9-4.6"/><path d="M16.5 3.5v3.5H13"/></svg>
+            <span data-text="rebrush">Redraw ink</span>
+          </button>
+
+          <div id="burnOverlay" class="burn-overlay" hidden>
+            <div class="burn-card">
+              <div class="burn-seal" aria-hidden="true">
+                <svg viewBox="0 0 120 120" width="96" height="96">
+                  <rect x="6" y="6" width="108" height="108" rx="6" fill="none" stroke="#b02518" stroke-width="6"/>
+                  <rect x="14" y="14" width="92" height="92" rx="3" fill="none" stroke="#b02518" stroke-width="2" stroke-dasharray="6 2"/>
+                  <text x="60" y="54" text-anchor="middle" fill="#b02518" font-size="26" font-weight="700" font-family="serif">符已化</text>
+                  <text x="60" y="86" text-anchor="middle" fill="#b02518" font-size="19" font-weight="700" font-family="serif">即刻生效</text>
+                </svg>
+              </div>
+              <p id="burnSummary" class="burn-summary"></p>
+              <div class="burn-actions">
+                <button id="restoreBtn" type="button" class="btn-secondary" data-text="restoreTalisman">Restore talisman</button>
+                <button id="reburnBtn" type="button" class="btn-ghost" data-text="burnAgain">Burn again</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel" aria-label="Customize talisman">
+        <div class="cat-tabs" id="catTabs" role="tablist">
+          <button id="catBanish" class="cat-tab active" type="button" role="tab" aria-selected="true" data-cat="banish" data-text="catBanish">Vent &amp; Banish</button>
+          <button id="catBless" class="cat-tab" type="button" role="tab" aria-selected="false" data-cat="bless" data-text="catBless">Peace &amp; Bless</button>
+          <button id="catLuck" class="cat-tab" type="button" role="tab" aria-selected="false" data-cat="luck" data-text="catLuck">Good Luck</button>
+        </div>
+
+        <div id="presetRow" class="preset-row" role="group" aria-label="Templates"></div>
+
+        <div class="input-row">
+          <label class="field main-field">
+            <span class="field-label" data-text="mainTextLabel">Main wish</span>
+            <input id="mainText" type="text" maxlength="12" autocomplete="off" spellcheck="false" value="小人退散">
+          </label>
+          <button id="styleToggle" class="btn-secondary style-toggle-btn" type="button" aria-expanded="false" aria-controls="stylePanel">
+            <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="2"/><path d="M8 6h9M3 6h1"/><circle cx="14" cy="14" r="2"/><path d="M3 14h9M16 14h1"/></svg>
+            <span data-text="styleBtn">Paper &amp; Seal</span>
+          </button>
+        </div>
+
+        <div id="stylePanel" class="style-panel">
+          <div class="style-sheet-head">
+            <h3 data-text="styleBtn">Paper &amp; Seal</h3>
+            <button id="styleDone" class="btn-ghost small-btn" type="button" data-text="done">Done</button>
+          </div>
+
+          <label class="field">
+            <span class="field-label" data-text="dedicationLabel">Dedication (optional)</span>
+            <input id="dedicationInput" type="text" maxlength="14" autocomplete="off" spellcheck="false" placeholder="">
+          </label>
+
+          <div class="control-block">
+            <span class="field-label" data-text="paperInkLabel">Paper &amp; Ink</span>
+            <div id="paletteGroup" class="swatch-grid" role="radiogroup">
+              <button id="palYellowRed" class="swatch-btn active" type="button" data-palette="yellow-red">
+                <span class="swatch-dot" style="background:#e8c252;border-color:#b02518"></span>
+                <span data-text="palYellowRed">Yellow · Cinnabar</span>
+              </button>
+              <button id="palYellowInk" class="swatch-btn" type="button" data-palette="yellow-ink">
+                <span class="swatch-dot" style="background:#e8c252;border-color:#1f1c18"></span>
+                <span data-text="palYellowInk">Yellow · Ink</span>
+              </button>
+              <button id="palRedGold" class="swatch-btn" type="button" data-palette="red-gold">
+                <span class="swatch-dot" style="background:#b2261c;border-color:#f0cc75"></span>
+                <span data-text="palRedGold">Crimson · Gold</span>
+              </button>
+              <button id="palRiceRed" class="swatch-btn" type="button" data-palette="rice-red">
+                <span class="swatch-dot" style="background:#efe7d4;border-color:#a82317"></span>
+                <span data-text="palRiceRed">Xuan · Cinnabar</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="two-col">
+            <label class="field">
+              <span class="field-label" data-text="headerLabel">Header</span>
+              <select id="headerSelect">
+                <option value="sanqing" data-text="hdrSanqing">Three Pure Ones</option>
+                <option value="chiling" data-text="hdrChiling">Decree (敕令)</option>
+                <option value="cloud" data-text="hdrCloud">Cloud Scroll</option>
+                <option value="none" data-text="hdrNone">Minimal</option>
+              </select>
+            </label>
+            <label class="field">
+              <span class="field-label" data-text="sealLabel">Seal stamp</span>
+              <select id="sealSelect">
+                <option value="banish" data-text="sealBanish">退散 (Banish)</option>
+                <option value="peace" data-text="sealPeace">平安 (Peace)</option>
+                <option value="luck" data-text="sealLuck">大吉 (Great Luck)</option>
+                <option value="active" data-text="sealActive">生效 (Activated)</option>
+                <option value="none" data-text="sealNone">None</option>
+              </select>
+            </label>
+          </div>
+        </div>
+
+        <div class="action-bar" id="actionBar">
+          <button id="burnBtn" class="btn-burn" type="button">
+            <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10.5 2.5c.8 2.8-2 4.3-2 6.8 0 1.4 1 2.4 2.2 2.4 1.4 0 2.3-1.2 2.3-2.8 1.9 1.4 3 3.4 3 5.6A6 6 0 1 1 4 14.5c0-3 2-5.4 4.2-7.3 1-1 1.7-2.4 2.3-4.7z"/></svg>
+            <span data-text="burnAction">Burn to activate</span>
+          </button>
+          <button id="exportBtn" class="btn-secondary" type="button" aria-haspopup="dialog">
+            <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3v10m0 0-3.5-3.5M10 13l3.5-3.5M4 16h12"/></svg>
+            <span data-text="exportBtn">Export</span>
+          </button>
+          <button id="shareBtn" class="btn-primary" type="button">
+            <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="14.5" cy="4.5" r="2.2"/><circle cx="5.5" cy="10" r="2.2"/><circle cx="14.5" cy="15.5" r="2.2"/><path d="M7.5 8.9 12.5 5.6M7.5 11.1l5 3.3"/></svg>
+            <span data-text="shareBtn">Share image</span>
+          </button>
+        </div>
+      </section>
+    </div>
   </main>
-  <dialog aria-labelledby="guide">
-    <form method="dialog">
-      <h2 id="guide" data-text="help">Help</h2>
-      <button id="close" aria-label="Close">×</button>
+
+  <dialog id="exportDialog" aria-labelledby="exportTitle">
+    <form method="dialog" class="dialog-head">
+      <h2 id="exportTitle" data-text="exportTitle">Export Talisman</h2>
+      <button id="closeExport" class="icon-btn" aria-label="Close">×</button>
     </form>
+    <p class="dialog-desc" data-text="exportHint">All images are generated locally on your device. Nothing is uploaded.</p>
+    <div class="export-list">
+      <button id="expStandard" class="export-item" type="button">
+        <strong data-text="expStandardTitle">Paper Talisman PNG</strong>
+        <small data-text="expStandardDesc">High-res traditional paper strip (720×1440)</small>
+      </button>
+      <button id="expTransparent" class="export-item" type="button">
+        <strong data-text="expTransparentTitle">Transparent Ink PNG</strong>
+        <small data-text="expTransparentDesc">Calligraphy &amp; seal without paper background</small>
+      </button>
+      <button id="expWallpaper" class="export-item" type="button">
+        <strong data-text="expWallpaperTitle">9:16 Phone Wallpaper</strong>
+        <small data-text="expWallpaperDesc">Centered on warm textured backdrop (1080×1920)</small>
+      </button>
+      <button id="expA4" class="export-item" type="button">
+        <strong data-text="expA4Title">A4 Printable Sheet</strong>
+        <small data-text="expA4Desc">3 talismans per A4 page with trim guides</small>
+      </button>
+    </div>
+  </dialog>
+
+  <dialog id="helpDialog" aria-labelledby="guide">
+    <form method="dialog" class="dialog-head">
+      <h2 id="guide" data-text="help">Help</h2>
+      <button id="close" class="icon-btn" aria-label="Close">×</button>
+    </form>
+
+    <div class="help-lang">
+      <label for="language" data-text="language">Language</label>
+      <select id="language" aria-label="Language"></select>
+    </div>
+
+    <div class="help-guide">
+      <p id="guideCraft"></p>
+      <p id="guideBurn"></p>
+      <p id="guideShare"></p>
+      <p class="help-note" data-text="culturalNote"></p>
+    </div>
+
     <!-- web:install -->
     <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
     <p data-text="browserUpdates"></p>
@@ -67,6 +224,7 @@
     <footer>
       <p data-text="author"></p>
       <div class="footer-links">
+        <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">View other apps by TaiOne ↗</a>
         <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=talisman-maker&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
         <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
       </div>

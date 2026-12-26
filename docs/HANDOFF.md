@@ -1,41 +1,64 @@
-# talisman-maker 接手紀錄
+# 專案交接（talisman-maker）
 
-## 施工前查核與適用條件
+## 目標與使用情境
+- **核心賣點**：外觀維持正統黃表紙／硃砂／古宣紙與書法筆鋒的高儀式感，內容可搞笑發洩（小人退散、Bug 退散、加班退散）也可真摯祝福（開刀平安、考試順利、出入平安）；可一鍵分享高解析符圖給朋友，或現場觸發靜音「化符生效」燃燒儀式。
+- **地區分類**：文化創作工具（非硬法規地區限定，不標 `data-region`），完整支援 18 語系。
 
-- 記錄查核日期、規範摘要、上次差異、適用要求及驗收證據。確認主要裝置、必要硬體、公開範圍、行動輸入、高頻手持、實物參考、Siri、多份安裝及啟動設定。
-- 逐項區分不適用、核准特例、暫緩、未驗收。記錄要求編號、原因、核准依據、限制、替代驗收與重新檢討時機。
+## 使用者已確認的偏好、專案例外及原因
+- **定位（2026-12-26 確認）**：偏搞笑與發洩情緒＋祈福祝福、高儀式感、可分享圖檔給朋友、具「燒掉已生效」燃燒特效。
+- **不採手寫加筆（v1）**：避免手機觸控捲動衝突，專注程序化紙紋、筆鋒飛白、化符特效與多規格匯出。
+- **靜音燃燒（R020）**：預設純視覺無聲，不打擾辦公室、醫院等安靜場合，且不破壞原稿（可隨時還原此符或再燒一次）。
+- **捷徑評估**：支援非私人配方 URL Fragment（`#p=&h=&s=&cat=`），不提供 Siri 捷徑與多份安裝教學。
+- **R042 白名單延伸**：`tools/verify.mjs` 與 `tools/history.mjs` 均將 `#moreApps`（精確 `https://peterkuo.github.io/webApps/`）與 `#feedback` 列入離線連結白名單。
 
-## 預覽編號
+## 檔案分工、資料保存、版本與快取機制
+- `index.html` / `style.css` / `app.js` / `locales.js`：主介面、Canvas 程序化繪圖與化符引擎、4 種 PNG 匯出與 18 語系翻譯。
+- `site.js` / `download.js` / `versions.js` / `sw.js` / `version.js`：沿用 `webapp-kit` 雙快取、手動更新、離線下載與 GoatCounter（`/talisman-maker/`）。
+- 資料保存：`localStorage` 鍵 `talisman-maker.state.v1`（含 `schemaVersion: 1`，全包 `try/catch`）與 `talisman-maker.language`。
+- 當前版號：`v001`。
 
-使用 node tools/prepare-preview.mjs 預先編號並重建離線檔，記錄正式版與本輪預覽號。反覆預覽、提交、重試及發布均沿用本輪號碼。
+## 單檔離線版產生與驗收、授權和素材來源
+- `node tools/offline.mjs` 產出 `offline.html`（已通過 `verify.mjs` 與 `stability-smoke.mjs` `file://` 實開檢查）。
+- 100% 自製程式與自繪 PNG 圖示（`tools/icons.mjs`），MIT License，署名 `TaiOne`。
 
-## 歷史版本
+## 本次更新的通用偏好與範本同步狀態
+- 以最新版 `webapp-kit` 範本建立，`.webapp-kit` 基準完整保留。
+- 對齊 `docs/TASTE.md`（零 emoji 主控件、80/20 首屏克制、R053 分享放主頁、R098 Top Layer Toast、R100 語系收進「？」頂端）。
 
-- 「？」→「歷史版本」按需讀取 history/index.json。先列最近三個較舊版本，可展開全部。開啟另分頁並只傳語言，下載相同的固定 HTML。各版本儲存鍵分開，不替換目前頁面或安裝版本，不快取整套歷史檔。
-- 發布前確認前次遠端提交對應成功發布的版本。tools/publish.mjs 在確認預覽號後以 tools/history.mjs 擷取該提交的 offline.html、版號與原始授權。首版空清單，往後只補缺版。回補前逐版核對推送或部署紀錄、授權及儲存方式。重大風險版列入 tools/blocked-versions.json，移除索引項目和對應檔案並驗證。
+## 共用 webApps.html 與 GitHub 公開 webApps 目錄各自的登記及驗收狀態
+- **本機 Local 清單（`webApps.html`）**：已執行 `catalog.mjs --add` 與 `--refresh` 登記。
+- **GitHub 建倉／Pages／公開目錄（`webApps`）**：**待由「GH 發布員」單線排隊執行**（本對話已完成本機驗收與 `git commit`，未爭搶 `gh repo create` 或空等 `gh-throttle`）。
+  - 預期遠端：`https://github.com/peterkuo/talisman-maker`（Public，`main` 根目錄啟用 Pages）
+  - 預期正式網址：`https://peterkuo.github.io/talisman-maker/`
+  - GitHub About：`Craft traditional paper talismans for playful venting or heartfelt blessings, burn to activate, or export & share offline.`
+  - `tools/directory-names.json`：18 語系已全數填妥並通過 `validateDirectoryNames`。
 
-## 正式站瀏覽統計
+## 本機預覽、測試、建置及發布指令
+```powershell
+Set-Location C:\projects\webApp\talisman-maker
+node tools/icons.mjs
+node tools/offline.mjs
+node --test tools/verify.mjs
+node tools/preview.mjs
+```
 
-- 使用 taione 的 GoatCounter，限定正式站 /talisman-maker/ 及其 index.html。線上頂層頁面可見時只計一次，僅傳固定路徑、固定標題及隨機防快取值。不載入第三方統計腳本。此設定取代先前統計相關紀錄，搜尋驗證維持原狀。
-- 執行 node --test tools/verify.mjs 檢查私人參數隔離及離線、預覽、其他路徑不計數。發布時另核對正式請求，後台收件須獨立確認。
+## GitHub 儲存庫、分支、Pages 來源、正式網址
+- 分支：`main`（本機已提交完稿，尚未綁定遠端，交由 GH 發布員統一建倉推送與投遞 `directory-queue`）。
+- Pages 來源：`main` 根目錄；正式網址：`https://peterkuo.github.io/talisman-maker/`。
 
-## 共用測試清單
+## 如何查核線上版本與本機待發布內容
+- 發布完成後以 `git rev-parse HEAD` 比對 `git ls-remote origin refs/heads/main`，並核對 `https://peterkuo.github.io/talisman-maker/version.js` 顯示 `v001`。
 
-依 webapp-kit 的 publishing.md 把 talisman-maker 登記到所有 App 共用的 webApps.html。測試及發布後刷新該列，確認 Local 和 GitHub Pages 連結及版本。此處記錄是否已同步，私人網路位址只留在本機。
+## 統計、搜尋驗證及索引狀態
+- GoatCounter 端點 `https://taione.goatcounter.com/count?p=/talisman-maker/&t=talisman-maker` 已接入 `site.js` 並通過 `verify.mjs` 模擬檢查；線上收錄待首次發布後確認。
 
-## GitHub 公開目錄與頂端驗收
+## 已測項目與結果、實機待測項目
+- `node --test tools/verify.mjs`：**19/19 PASS**（含 18 語系、離線單檔、SW、GoatCounter、孤兒控件、目錄 18 語名稱）。
+- `webapp-kit/tools/stability-lint.mjs talisman-maker`：**PASS（0 error, 0 warn）**。
+- `webapp-kit/tools/stability-smoke.mjs talisman-maker`：**PASS（5/5 gates）**。
+- Headless Edge CDP 功能實測（`390×844`）：首屏零水平溢位、底部行動列落在 `832/844px` 內；切換「祈福平安」→「開刀平安」、換筆鋒、2.3s 化符燃燒動畫→朱印完成態、還原此符、匯出選單皆通過。
+- **實機待測**：iOS Safari / Android Chrome 原生 `navigator.share({ files })` 分享選單與加入主畫面圖示實機手感。
 
-- 填妥並核對 tools/directory-names.json 的 18 語系當地名稱，繁簡中文均須含中文。記錄各語系顯示與搜尋驗收。發布後記錄自動登錄結果、正式連結、目錄版號與 README 來源連結。只登錄公開網站，清單本身不自列。
-- 記錄重要控制項相對安全區的額外間距、手機和平板直橫向瀏覽器與主畫面頂端清晰度。分開記錄模擬與實機結果。
-
-## 專案狀態
-
-- 依 design.md 記錄螢幕鍵盤遮擋與捲動的實機結果、模擬結果及待測項目。以電腦和實體鍵盤為主時，記錄另行確認的行動輸入範圍。
-
-- 擬真工具記錄參考來源、機型與使用場景，分開記錄實物行為、經確認的數位延伸、調整原因及待討論事項。
-
-- 初始狀態為本機計數器示範。接下來實作真正的產品、各語系、正式圖示、功能測試與公開說明。
-- 執行指令見 README.md。主畫面圖示由 tools/icons.mjs 首次產生，後續切勿覆蓋自訂圖示。offline.html 由建置工具產生，須與來源一起提交。
-- GitHub 擁有者、可見性、Pages 網址、英文 About、SEO、網站地圖、GoatCounter、Google 驗證均待該產品確認。不要沿用其他網站的帳號、憑證或驗證碼。
-- 記錄使用者決策、共用規則變更、已執行的自動測試、模擬、實機驗證與待辦。依已確認的裝置與功能範圍驗收 iOS、iPadOS、Android、桌面、主畫面啟動、單檔下載及斷網重開。
-- 分別記錄瀏覽器每次開啟自動查版、獨立安裝版問號手動更新、快取隔離、單檔不更新、離線、失敗回復和各語系說明的驗收結果。不可在使用中強制重載。
+## 已知限制與下一步
+- 本機文字依作業系統內建楷／宋字體渲染，不同裝置字形略有差異，均以多層墨韻與飛白紋理調和。
+- 下一步：由「GH 發布員」完成首次 GitHub 建倉、推送、Pages 啟用與公開目錄收錄；未來視實測回饋決定是否新增更多符頭或進階印章自訂字。

@@ -1,12 +1,13 @@
 {
-  "name": "talisman-maker",
-  "short_name": "talisman-maker",
+  "name": "Talisman Maker",
+  "short_name": "Talisman",
+  "description": "Craft traditional paper talismans for playful venting or heartfelt blessings, burn to activate, or export & share offline.",
   "lang": "en",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#f5f3ec",
-  "theme_color": "#f5f3ec",
+  "background_color": "#f2ede2",
+  "theme_color": "#f2ede2",
   "icons": [
     {
       "src": "./icons/app-192.png",
