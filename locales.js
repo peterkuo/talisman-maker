@@ -1828,6 +1828,30 @@ for (const [code, extra] of Object.entries(appMessages)) {
   if (messages[code]) Object.assign(messages[code], extra);
 }
 
+const densityMessages = {
+  "en": { "densityLabel": "Glyph density", "denRich": "Traditional Full", "denMedium": "Balanced", "denMinimal": "Minimal" },
+  "zh-TW": { "densityLabel": "符紋密度", "denRich": "傳統滿符", "denMedium": "適中", "denMinimal": "極簡" },
+  "zh-CN": { "densityLabel": "符纹密度", "denRich": "传统满符", "denMedium": "适中", "denMinimal": "极简" },
+  "ja": { "densityLabel": "符文の密度", "denRich": "伝統フル", "denMedium": "標準", "denMinimal": "シンプル" },
+  "ko": { "densityLabel": "부적 문양", "denRich": "전통 풍성", "denMedium": "보통", "denMinimal": "간결" },
+  "es": { "densityLabel": "Densidad", "denRich": "Tradicional", "denMedium": "Equilibrado", "denMinimal": "Mínimo" },
+  "pt": { "densityLabel": "Densidade", "denRich": "Tradicional", "denMedium": "Equilibrado", "denMinimal": "Mínimo" },
+  "fr": { "densityLabel": "Densité", "denRich": "Traditionnel", "denMedium": "Équilibré", "denMinimal": "Minimal" },
+  "de": { "densityLabel": "Musterdichte", "denRich": "Traditionell", "denMedium": "Ausgewogen", "denMinimal": "Minimal" },
+  "it": { "densityLabel": "Densità", "denRich": "Tradizionale", "denMedium": "Bilanciato", "denMinimal": "Minimo" },
+  "ru": { "densityLabel": "Насыщенность", "denRich": "Традиционная", "denMedium": "Средняя", "denMinimal": "Минимальная" },
+  "tr": { "densityLabel": "Desen yoğunluğu", "denRich": "Geleneksel", "denMedium": "Dengeli", "denMinimal": "Sade" },
+  "ar": { "densityLabel": "كثافة النقوش", "denRich": "تقليدي كثيف", "denMedium": "متوازن", "denMinimal": "بسيط" },
+  "hi": { "densityLabel": "रेखा घनत्व", "denRich": "पारंपरिक पूर्ण", "denMedium": "संतुलित", "denMinimal": "सरल" },
+  "bn": { "densityLabel": "নকশার ঘনত্ব", "denRich": "ঐতিহ্যবাহী পূর্ণ", "denMedium": "সুষম", "denMinimal": "সাধারণ" },
+  "id": { "densityLabel": "Kerapatan motif", "denRich": "Tradisional Penuh", "denMedium": "Seimbang", "denMinimal": "Minimal" },
+  "vi": { "densityLabel": "Độ dày hoa văn", "denRich": "Truyền thống", "denMedium": "Cân bằng", "denMinimal": "Tối giản" },
+  "th": { "densityLabel": "ความหนาแน่นลายยันต์", "denRich": "แบบเต็มดั้งเดิม", "denMedium": "ปานกลาง", "denMinimal": "เรียบง่าย" }
+};
+for (const [code, extra] of Object.entries(densityMessages)) {
+  if (messages[code]) Object.assign(messages[code], extra);
+}
+
 function matchLanguage(tag) {
   if (!tag) return;
   const [base, ...parts] = tag.toLowerCase().replaceAll('_', '-').split('-');

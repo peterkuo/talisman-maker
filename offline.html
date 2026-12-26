@@ -380,10 +380,18 @@ input[type="text"]:focus, .panel select:focus {
   flex: 0 0 auto;
 }
 
-.two-col {
+.three-col {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
+}
+@media (max-width: 480px) {
+  .three-col {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .three-col > :last-child {
+    grid-column: 1 / -1;
+  }
 }
 
 /* Action Bar */
@@ -720,7 +728,7 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
             </div>
           </div>
 
-          <div class="two-col">
+          <div class="three-col">
             <label class="field">
               <span class="field-label" data-text="headerLabel">Header</span>
               <select id="headerSelect">
@@ -738,6 +746,14 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
                 <option value="luck" data-text="sealLuck">大吉 (Great Luck)</option>
                 <option value="active" data-text="sealActive">生效 (Activated)</option>
                 <option value="none" data-text="sealNone">None</option>
+              </select>
+            </label>
+            <label class="field">
+              <span class="field-label" data-text="densityLabel">Glyph density</span>
+              <select id="densitySelect">
+                <option value="rich" data-text="denRich">Traditional Full</option>
+                <option value="medium" data-text="denMedium">Balanced</option>
+                <option value="minimal" data-text="denMinimal">Minimal</option>
               </select>
             </label>
           </div>
@@ -837,7 +853,7 @@ SOFTWARE.</pre></details>
   </dialog>
   <div id="toast" popover="manual" role="status" aria-live="polite"></div>
 <script>
-const RELEASE = 'v001';
+const RELEASE = 'v002';
 </script>
 <script>
 'use strict';
@@ -2670,6 +2686,30 @@ for (const [code, extra] of Object.entries(appMessages)) {
   if (messages[code]) Object.assign(messages[code], extra);
 }
 
+const densityMessages = {
+  "en": { "densityLabel": "Glyph density", "denRich": "Traditional Full", "denMedium": "Balanced", "denMinimal": "Minimal" },
+  "zh-TW": { "densityLabel": "符紋密度", "denRich": "傳統滿符", "denMedium": "適中", "denMinimal": "極簡" },
+  "zh-CN": { "densityLabel": "符纹密度", "denRich": "传统满符", "denMedium": "适中", "denMinimal": "极简" },
+  "ja": { "densityLabel": "符文の密度", "denRich": "伝統フル", "denMedium": "標準", "denMinimal": "シンプル" },
+  "ko": { "densityLabel": "부적 문양", "denRich": "전통 풍성", "denMedium": "보통", "denMinimal": "간결" },
+  "es": { "densityLabel": "Densidad", "denRich": "Tradicional", "denMedium": "Equilibrado", "denMinimal": "Mínimo" },
+  "pt": { "densityLabel": "Densidade", "denRich": "Tradicional", "denMedium": "Equilibrado", "denMinimal": "Mínimo" },
+  "fr": { "densityLabel": "Densité", "denRich": "Traditionnel", "denMedium": "Équilibré", "denMinimal": "Minimal" },
+  "de": { "densityLabel": "Musterdichte", "denRich": "Traditionell", "denMedium": "Ausgewogen", "denMinimal": "Minimal" },
+  "it": { "densityLabel": "Densità", "denRich": "Tradizionale", "denMedium": "Bilanciato", "denMinimal": "Minimo" },
+  "ru": { "densityLabel": "Насыщенность", "denRich": "Традиционная", "denMedium": "Средняя", "denMinimal": "Минимальная" },
+  "tr": { "densityLabel": "Desen yoğunluğu", "denRich": "Geleneksel", "denMedium": "Dengeli", "denMinimal": "Sade" },
+  "ar": { "densityLabel": "كثافة النقوش", "denRich": "تقليدي كثيف", "denMedium": "متوازن", "denMinimal": "بسيط" },
+  "hi": { "densityLabel": "रेखा घनत्व", "denRich": "पारंपरिक पूर्ण", "denMedium": "संतुलित", "denMinimal": "सरल" },
+  "bn": { "densityLabel": "নকশার ঘনত্ব", "denRich": "ঐতিহ্যবাহী পূর্ণ", "denMedium": "সুষম", "denMinimal": "সাধারণ" },
+  "id": { "densityLabel": "Kerapatan motif", "denRich": "Tradisional Penuh", "denMedium": "Seimbang", "denMinimal": "Minimal" },
+  "vi": { "densityLabel": "Độ dày hoa văn", "denRich": "Truyền thống", "denMedium": "Cân bằng", "denMinimal": "Tối giản" },
+  "th": { "densityLabel": "ความหนาแน่นลายยันต์", "denRich": "แบบเต็มดั้งเดิม", "denMedium": "ปานกลาง", "denMinimal": "เรียบง่าย" }
+};
+for (const [code, extra] of Object.entries(densityMessages)) {
+  if (messages[code]) Object.assign(messages[code], extra);
+}
+
 function matchLanguage(tag) {
   if (!tag) return;
   const [base, ...parts] = tag.toLowerCase().replaceAll('_', '-').split('-');
@@ -2819,6 +2859,7 @@ const DEFAULT_STATE = {
   palette: 'yellow-red',
   header: 'sanqing',
   seal: 'banish',
+  density: 'rich',
   seed: 202612
 };
 
@@ -2836,6 +2877,7 @@ function loadState() {
         if (PALETTES[parsed.palette]) state.palette = parsed.palette;
         if (['sanqing', 'chiling', 'cloud', 'none'].includes(parsed.header)) state.header = parsed.header;
         if (Object.prototype.hasOwnProperty.call(SEAL_TEXT, parsed.seal)) state.seal = parsed.seal;
+        if (['rich', 'medium', 'minimal'].includes(parsed.density)) state.density = parsed.density;
         if (Number.isInteger(parsed.seed) && parsed.seed > 0) state.seed = parsed.seed;
       }
     }
@@ -2848,10 +2890,12 @@ function loadState() {
       const h = hashParams.get('h');
       const s = hashParams.get('s');
       const c = hashParams.get('cat');
+      const d = hashParams.get('d');
       if (PALETTES[p]) state.palette = p;
       if (['sanqing', 'chiling', 'cloud', 'none'].includes(h)) state.header = h;
       if (Object.prototype.hasOwnProperty.call(SEAL_TEXT, s)) state.seal = s;
       if (['banish', 'bless', 'luck'].includes(c)) state.category = c;
+      if (['rich', 'medium', 'minimal'].includes(d)) state.density = d;
     } catch {}
   }
   return state;
@@ -2949,182 +2993,362 @@ function drawPaper(c, w, h, pal, rng) {
   c.fillRect(0, 0, w, h);
 }
 
-function drawBrushPath(c, pts, baseWidth, color, rng, dryInk = true) {
+function sampleCatmullRom(pts, samplesPerSeg = 14) {
+  if (pts.length < 2) return pts;
+  const out = [];
+  for (let i = 0; i < pts.length - 1; i++) {
+    const p0 = pts[Math.max(0, i - 1)];
+    const p1 = pts[i];
+    const p2 = pts[i + 1];
+    const p3 = pts[Math.min(pts.length - 1, i + 2)];
+    for (let s = 0; s < samplesPerSeg; s++) {
+      const t = s / samplesPerSeg;
+      const t2 = t * t;
+      const t3 = t2 * t;
+      const x = 0.5 * ((2 * p1[0]) + (-p0[0] + p2[0]) * t + (2 * p0[0] - 5 * p1[0] + 4 * p2[0] - p3[0]) * t2 + (-p0[0] + 3 * p1[0] - 3 * p2[0] + p3[0]) * t3);
+      const y = 0.5 * ((2 * p1[1]) + (-p0[1] + p2[1]) * t + (2 * p0[1] - 5 * p1[1] + 4 * p2[1] - p3[1]) * t2 + (-p0[1] + 3 * p1[1] - 3 * p2[1] + p3[1]) * t3);
+      out.push([x, y]);
+    }
+  }
+  out.push(pts[pts.length - 1]);
+  return out;
+}
+
+function drawBrushPath(c, pts, baseWidth, color, rng, opts = {}) {
   if (pts.length < 2) return;
-  const total = pts.length;
+  const smooth = opts.smooth !== false ? sampleCatmullRom(pts, opts.samples || 12) : pts;
+  const alpha = opts.alpha ?? 0.92;
+  const dryInk = opts.dryInk !== false;
+  const total = smooth.length;
+
+  c.save();
   c.fillStyle = color;
   for (let i = 0; i < total - 1; i++) {
-    const p0 = pts[i];
-    const p1 = pts[i + 1];
-    const steps = Math.max(8, Math.ceil(Math.hypot(p1[0] - p0[0], p1[1] - p0[1]) / 2.2));
+    const p0 = smooth[i];
+    const p1 = smooth[i + 1];
+    const dist = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]);
+    const steps = Math.max(2, Math.ceil(dist / 1.9));
+    // Faster segments naturally thin out slightly like real calligraphy
+    const speedThin = Math.max(0.58, Math.min(1.12, 10 / (dist + 5)));
     for (let s = 0; s <= steps; s++) {
       const u = s / steps;
       const t = (i + u) / (total - 1);
-      const x = p0[0] + (p1[0] - p0[0]) * u + (rng() - 0.5) * 0.9;
-      const y = p0[1] + (p1[1] - p0[1]) * u + (rng() - 0.5) * 0.9;
-      // Tapered brush pressure: bold start, fluid mid, sharp tail
-      const pressure = Math.sin(Math.pow(t, 0.72) * Math.PI) * 0.75 + (1 - t) * 0.45 + 0.16;
-      const r = Math.max(1.5, baseWidth * pressure * 0.5);
-      c.globalAlpha = dryInk ? (0.78 + rng() * 0.22) : 0.95;
+      const x = p0[0] + (p1[0] - p0[0]) * u + (rng() - 0.5) * 1.1;
+      const y = p0[1] + (p1[1] - p0[1]) * u + (rng() - 0.5) * 1.1;
+      const startBlob = t < 0.06 ? 1.18 : 1;
+      const endFlick = t > 0.88 ? (1 - t) / 0.12 : 1;
+      const wave = 0.72 + Math.sin(t * Math.PI * 1.15) * 0.36;
+      const r = Math.max(1.2, baseWidth * 0.5 * wave * speedThin * startBlob * (0.28 + 0.72 * endFlick));
+
+      c.globalAlpha = alpha * (dryInk ? (0.72 + rng() * 0.28) : 1);
       c.beginPath();
       c.arc(x, y, r, 0, Math.PI * 2);
       c.fill();
-      if (dryInk && t > 0.68 && rng() > 0.55) {
-        c.globalAlpha = 0.28;
+
+      // Multi-bristle flying-white side strands
+      if (dryInk && r > 3.2 && rng() > 0.42) {
+        c.globalAlpha = alpha * (0.24 + rng() * 0.28);
+        const ox = (rng() - 0.5) * r * 1.5;
+        const oy = (rng() - 0.5) * r * 1.5;
         c.beginPath();
-        c.arc(x + (rng() - 0.5) * r * 1.4, y + (rng() - 0.5) * r * 1.4, r * 0.45, 0, Math.PI * 2);
+        c.arc(x + ox, y + oy, r * 0.36, 0, Math.PI * 2);
         c.fill();
       }
     }
   }
-  c.globalAlpha = 1;
+  c.restore();
 }
 
-function drawFrame(c, w, h, pal, rng) {
-  const m = 44;
-  const m2 = 60;
-  c.strokeStyle = pal.ink;
-  c.lineCap = 'round';
-  c.lineJoin = 'round';
+function drawFrame(c, w, h, pal, rng, density) {
+  const m = 42;
+  const cx = w / 2;
 
-  // Outer hand-brushed border
-  c.lineWidth = 7;
-  c.globalAlpha = 0.92;
-  drawWobblyRect(c, m, m, w - m * 2, h - m * 2, rng, 2.2);
+  // Hand-brushed outer ritual pillars instead of a stiff sterile rectangle
+  drawBrushPath(c, [
+    [m + 6, 72],
+    [m + 2, h * 0.34],
+    [m - 2, h * 0.68],
+    [m + 8, h - 68]
+  ], 10, pal.ink, rng, { alpha: 0.78 });
+  drawBrushPath(c, [
+    [w - m - 6, 72],
+    [w - m - 2, h * 0.34],
+    [w - m + 2, h * 0.68],
+    [w - m - 8, h - 68]
+  ], 10, pal.ink, rng, { alpha: 0.78 });
 
-  // Inner fine border
-  c.lineWidth = 2.6;
-  c.globalAlpha = 0.75;
-  drawWobblyRect(c, m2, m2, w - m2 * 2, h - m2 * 2, rng, 1.4);
+  // Top and bottom organic brush strokes
+  drawBrushPath(c, [
+    [m - 4, 64],
+    [cx - 120, 56],
+    [cx + 120, 54],
+    [w - m + 4, 66]
+  ], 9, pal.ink, rng, { alpha: 0.76 });
+  drawBrushPath(c, [
+    [m - 4, h - 62],
+    [cx - 110, h - 55],
+    [cx + 110, h - 57],
+    [w - m + 4, h - 64]
+  ], 9, pal.ink, rng, { alpha: 0.76 });
 
-  // Corner ceremonial accents
-  const cs = 22;
-  c.lineWidth = 4.5;
-  c.globalAlpha = 0.85;
-  const corners = [
-    [m2, m2, 1, 1],
-    [w - m2, m2, -1, 1],
-    [m2, h - m2, 1, -1],
-    [w - m2, h - m2, -1, -1]
-  ];
-  for (const [cx, cy, dx, dy] of corners) {
-    c.beginPath();
-    c.moveTo(cx + dx * cs, cy);
-    c.lineTo(cx + dx * cs, cy + dy * cs);
-    c.lineTo(cx, cy + dy * cs);
-    c.stroke();
+  if (density === 'minimal') return;
+
+  // Integrated calligraphic inner flanking scrolls attached to the ritual pillars
+  const earYs = density === 'rich' ? [320, 620, 910] : [450, 840];
+  for (const ey of earYs) {
+    const j = (rng() - 0.5) * 14;
+    // Left attached calligraphic scroll bracket
+    drawBrushPath(c, [
+      [m + 4, ey - 74 + j],
+      [m + 48, ey - 58 + j],
+      [m + 24, ey - 16 + j],
+      [m + 58, ey + 14 + j],
+      [m + 22, ey + 52 + j],
+      [m + 4, ey + 78 + j]
+    ], 8.5, pal.ink, rng, { alpha: 0.58 });
+    // Right attached calligraphic scroll bracket
+    drawBrushPath(c, [
+      [w - m - 4, ey - 74 - j],
+      [w - m - 48, ey - 58 - j],
+      [w - m - 24, ey - 16 - j],
+      [w - m - 58, ey + 14 - j],
+      [w - m - 22, ey + 52 - j],
+      [w - m - 4, ey + 78 - j]
+    ], 8.5, pal.ink, rng, { alpha: 0.58 });
   }
-  c.globalAlpha = 1;
 }
 
-function drawWobblyRect(c, x, y, w, h, rng, amp) {
-  const segs = 14;
-  c.beginPath();
-  c.moveTo(x, y);
-  for (let i = 1; i <= segs; i++) c.lineTo(x + (w * i) / segs, y + (rng() - 0.5) * amp);
-  for (let i = 1; i <= segs; i++) c.lineTo(x + w + (rng() - 0.5) * amp, y + (h * i) / segs);
-  for (let i = 1; i <= segs; i++) c.lineTo(x + w - (w * i) / segs, y + h + (rng() - 0.5) * amp);
-  for (let i = 1; i <= segs; i++) c.lineTo(x + (rng() - 0.5) * amp, y + h - (h * i) / segs);
-  c.closePath();
-  c.stroke();
-}
-
-function drawHeader(c, w, header, pal, rng) {
+function drawHeader(c, w, header, pal, rng, density) {
   const cx = w / 2;
   if (header === 'sanqing') {
-    // Classic Three Pure Ones (三清三勾)
-    const offsets = [-115, 0, 115];
+    // 1. Overarching ceremonial canopy (大寶蓋) + twin cloud-scroll ears
+    drawBrushPath(c, [
+      [cx - 210, 168],
+      [cx - 175, 114],
+      [cx, 88],
+      [cx + 175, 114],
+      [cx + 210, 168]
+    ], 15, pal.ink, rng);
+
+    // 2. Classic Three Pure Ones bold hooks (三清三勾)
+    const offsets = [-120, 0, 120];
     for (let idx = 0; idx < 3; idx++) {
       const ox = cx + offsets[idx];
-      const oy = 165 + (idx === 1 ? -14 : 4);
+      const oy = 178 + (idx === 1 ? -16 : 6);
       drawBrushPath(c, [
-        [ox - 28, oy - 22],
-        [ox - 10, oy + 46],
-        [ox + 6, oy + 52],
-        [ox + 42, oy - 36]
-      ], 22, pal.ink, rng);
+        [ox - 34, oy - 30],
+        [ox - 12, oy + 48],
+        [ox + 10, oy + 54],
+        [ox + 48, oy - 42]
+      ], 23, pal.ink, rng);
     }
-    // Sweeping horizontal decree bar underneath
+
+    // 3. Sun & Moon twin dots (日月雙點) + bold decree cross-bar
+    for (const dx of [-184, 184]) {
+      drawBrushPath(c, [
+        [cx + dx - 12, 206],
+        [cx + dx + 8, 224],
+        [cx + dx - 6, 236]
+      ], 16, pal.ink, rng);
+    }
+
+    // 4. Sweeping continuous cursive "敕令" coil bar underneath
     drawBrushPath(c, [
-      [cx - 175, 252],
-      [cx - 40, 244],
-      [cx + 110, 240],
-      [cx + 185, 248]
+      [cx - 218, 266],
+      [cx - 88, 250],
+      [cx + 42, 264],
+      [cx + 150, 246],
+      [cx + 224, 260]
     ], 18, pal.ink, rng);
-    // Small roof arc above
-    drawBrushPath(c, [
-      [cx - 125, 118],
-      [cx, 96],
-      [cx + 125, 118]
-    ], 12, pal.ink, rng);
+
+    if (density !== 'minimal') {
+      // Interlocking figure-8 cursive flourish under the bar
+      drawBrushPath(c, [
+        [cx - 150, 286],
+        [cx - 70, 262],
+        [cx - 10, 304],
+        [cx + 68, 264],
+        [cx + 152, 294]
+      ], 11, pal.ink, rng, { alpha: 0.78 });
+    }
   } else if (header === 'chiling') {
-    // Calligraphic 「敕令」 with bold ceremonial crown
+    // Sweeping canopy + twin dragon curls
     drawBrushPath(c, [
-      [cx - 150, 124],
-      [cx, 102],
-      [cx + 150, 124]
-    ], 15, pal.ink, rng);
-    drawCalligraphyText(c, '敕令', cx, 198, 92, pal, rng, true);
+      [cx - 215, 160],
+      [cx - 140, 96],
+      [cx, 82],
+      [cx + 140, 96],
+      [cx + 215, 160]
+    ], 16, pal.ink, rng);
+    // Flanking cloud hooks
+    for (const dir of [-1, 1]) {
+      drawBrushPath(c, [
+        [cx + dir * 165, 174],
+        [cx + dir * 212, 198],
+        [cx + dir * 184, 232],
+        [cx + dir * 144, 212]
+      ], 12, pal.ink, rng, { alpha: 0.82 });
+    }
+    drawCalligraphyText(c, '敕令', cx, 198, 102, pal, rng, true);
+    // Lightning zig-zag decree underline
     drawBrushPath(c, [
-      [cx - 145, 256],
-      [cx, 248],
-      [cx + 145, 256]
+      [cx - 200, 266],
+      [cx - 95, 252],
+      [cx - 25, 282],
+      [cx + 55, 250],
+      [cx + 130, 276],
+      [cx + 205, 258]
     ], 14, pal.ink, rng);
   } else if (header === 'cloud') {
-    // Auspicious symmetrical cloud-scroll header
+    // Double interlocking auspicious cloud-scrolls + triple star triad
     drawBrushPath(c, [
-      [cx - 160, 196],
-      [cx - 110, 134],
-      [cx - 35, 152],
-      [cx, 112],
-      [cx + 35, 152],
-      [cx + 110, 134],
-      [cx + 160, 196]
-    ], 18, pal.ink, rng);
+      [cx - 200, 206],
+      [cx - 150, 128],
+      [cx - 65, 152],
+      [cx, 96],
+      [cx + 65, 152],
+      [cx + 150, 128],
+      [cx + 200, 206]
+    ], 19, pal.ink, rng);
     drawBrushPath(c, [
-      [cx - 120, 224],
-      [cx - 50, 200],
-      [cx, 218],
-      [cx + 50, 200],
-      [cx + 120, 224]
-    ], 12, pal.ink, rng);
+      [cx - 175, 248],
+      [cx - 95, 208],
+      [cx - 24, 246],
+      [cx + 24, 210],
+      [cx + 95, 248],
+      [cx + 175, 216]
+    ], 13, pal.ink, rng, { alpha: 0.85 });
+    for (const [dx, dy] of [[-70, 110], [0, 74], [70, 110]]) {
+      c.fillStyle = pal.ink;
+      c.beginPath();
+      c.arc(cx + dx, dy, 9, 0, Math.PI * 2);
+      c.fill();
+    }
   } else {
-    // Minimal ceremonial triad dots
-    for (const dx of [-54, 0, 54]) {
+    // Minimal ceremonial triad + light arc
+    drawBrushPath(c, [
+      [cx - 130, 148],
+      [cx, 128],
+      [cx + 130, 148]
+    ], 11, pal.ink, rng, { alpha: 0.78 });
+    for (const dx of [-62, 0, 62]) {
       drawBrushPath(c, [
-        [cx + dx - 4, 154],
-        [cx + dx + 4, 166]
+        [cx + dx - 5, 174],
+        [cx + dx + 6, 188]
       ], 16, pal.ink, rng);
     }
   }
 }
 
-function drawCalligraphyText(c, str, x, y, fontSize, pal, rng, horizontal = false) {
+/* Continuous flowing "畫來畫去" cursive talisman background glyphs */
+function drawFlowingGlyphs(c, w, h, pal, rng, density) {
+  if (density === 'minimal') return;
+  const cx = w / 2;
+  const isRich = density === 'rich';
+  const alpha = isRich ? 0.52 : 0.34;
+
+  // 1. Tall flowing cursive vertical-loop talisman spine (一筆連綿草篆直貫)
+  const spine = [];
+  const segs = isRich ? 6 : 4;
+  for (let i = 0; i < segs; i++) {
+    const y0 = 296 + i * (680 / segs);
+    const dy = 680 / segs;
+    const dir = i % 2 === 0 ? 1 : -1;
+    const span = 128 + rng() * 54;
+    // Cursive calligraphy rhythm: horizontal sweep -> sharp turn -> sweeping loop -> vertical drop
+    spine.push(
+      [cx - dir * span * 0.82, y0 + dy * 0.08],
+      [cx + dir * span * 0.92, y0 + dy * 0.16 + (rng() - 0.5) * 14],
+      [cx + dir * span * 0.32, y0 + dy * 0.54],
+      [cx - dir * span * 0.96, y0 + dy * 0.44],
+      [cx - dir * span * 0.46, y0 + dy * 0.86]
+    );
+  }
+  spine.push([cx, 1020]);
+  drawBrushPath(c, spine, isRich ? 12.5 : 10, pal.ink, rng, { alpha, samples: 14 });
+
+  // 2. Flanking cursive Taoist brush strokes (左右雷篆・鬼字腳筆勢)
+  const glyphCount = isRich ? 5 : 3;
+  for (let i = 0; i < glyphCount; i++) {
+    const gy = 330 + i * (620 / Math.max(glyphCount - 1, 1)) + (rng() - 0.5) * 20;
+    const dir = i % 2 === 0 ? -1 : 1;
+    const gx = cx + dir * (148 + rng() * 26);
+    // Cursive radical: top bar -> sweeping vertical hook -> tight loop -> flick
+    drawBrushPath(c, [
+      [gx - dir * 56, gy - 34],
+      [gx + dir * 48, gy - 44],
+      [gx + dir * 12, gy + 10],
+      [gx + dir * 54, gy + 28],
+      [gx - dir * 18, gy + 56],
+      [gx - dir * 54, gy + 20],
+      [gx + dir * 24, gy - 6]
+    ], 10, pal.ink, rng, { alpha: alpha * 0.95, samples: 10 });
+  }
+
+  // 3. Asymmetric vertical constellation chain on the right flank (星斗連珠)
+  if (isRich) {
+    const starPts = [];
+    for (let i = 0; i < 7; i++) {
+      starPts.push([
+        cx + 216 + (i % 2 === 0 ? 16 : -14) + (rng() - 0.5) * 14,
+        335 + i * 102 + (rng() - 0.5) * 16
+      ]);
+    }
+    c.save();
+    c.strokeStyle = pal.ink;
+    c.fillStyle = pal.ink;
+    c.lineWidth = 2.8;
+    c.globalAlpha = 0.48;
+    c.beginPath();
+    starPts.forEach(([sx, sy], idx) => (idx === 0 ? c.moveTo(sx, sy) : c.lineTo(sx, sy)));
+    c.stroke();
+    c.globalAlpha = 0.72;
+    for (const [sx, sy] of starPts) {
+      c.beginPath();
+      c.arc(sx, sy, 5.8, 0, Math.PI * 2);
+      c.fill();
+    }
+    c.restore();
+  }
+}
+
+function drawCalligraphyText(c, str, x, y, fontSize, pal, rng, horizontal = false, haloPaper = false) {
   const fontStack = '"BiauKai", "DFKai-SB", "Kaiti TC", "STKaiti", "Songti TC", "Noto Serif TC", "Yu Mincho", Georgia, serif';
   c.save();
   c.font = `700 ${fontSize}px ${fontStack}`;
   c.textAlign = 'center';
   c.textBaseline = 'middle';
 
+  // Subtle paper-tone breathing halo so wish characters pop cleanly over dense talisman strokes
+  if (haloPaper) {
+    c.save();
+    c.strokeStyle = pal.paperBase;
+    c.lineWidth = Math.max(10, fontSize * 0.14);
+    c.lineJoin = 'round';
+    c.globalAlpha = 0.74;
+    c.strokeText(str, x, y);
+    c.restore();
+  }
+
   // Soft ink soak halo
   c.fillStyle = pal.inkDeep;
-  c.globalAlpha = 0.22;
-  c.fillText(str, x + 2.2, y + 2.2);
-  c.fillText(str, x - 1.5, y + 1.2);
+  c.globalAlpha = 0.34;
+  c.fillText(str, x + 2.6, y + 2.6);
+  c.fillText(str, x - 1.8, y + 1.4);
 
   // Main rich ink stroke
   c.fillStyle = pal.ink;
-  c.globalAlpha = 0.94;
+  c.globalAlpha = 0.98;
   c.fillText(str, x, y);
 
-  // Second slight offset pass for hand-brushed organic weight
-  c.globalAlpha = 0.35;
-  c.fillText(str, x + (rng() - 0.5) * 3, y + (rng() - 0.5) * 3);
+  // Second organic heavy brush pass
+  c.globalAlpha = 0.48;
+  c.fillText(str, x + (rng() - 0.5) * 3.4, y + (rng() - 0.5) * 3.4);
 
   // Subtle dry-brush flying white streaks over large glyphs
   if (!horizontal) {
     c.globalCompositeOperation = 'source-atop';
-    c.strokeStyle = 'rgba(255,255,255,0.16)';
+    c.strokeStyle = 'rgba(255,255,255,0.14)';
     c.lineWidth = 2;
     for (let i = 0; i < 4; i++) {
       const sy = y - fontSize * 0.4 + rng() * fontSize * 0.8;
@@ -3141,14 +3365,13 @@ function isCJKLike(ch) {
   return /[\u3000-\u9fff\uac00-\ud7af\uf900-\ufaff]/.test(ch);
 }
 
-function drawMainBody(c, w, text, pal, rng) {
+function drawMainBody(c, w, text, pal, rng, haloPaper) {
   const clean = (text || '小人退散').trim();
-  const topY = 320;
-  const bottomY = 980;
+  const topY = 316;
+  const bottomY = 968;
   const availH = bottomY - topY;
   const cx = w / 2;
 
-  // Tokenize: keep consecutive Latin/digits together (e.g. "Bug") as one horizontal unit in vertical column
   const units = [];
   let buf = '';
   for (const ch of clean) {
@@ -3166,7 +3389,7 @@ function drawMainBody(c, w, text, pal, rng) {
 
   const drawColumn = (colUnits, colX, maxFont) => {
     const n = colUnits.length;
-    const step = Math.min(availH / Math.max(n, 1), maxFont * 1.18);
+    const step = Math.min(availH / Math.max(n, 1), maxFont * 1.16);
     const totalH = step * n;
     const startY = topY + (availH - totalH) / 2 + step / 2;
     for (let i = 0; i < n; i++) {
@@ -3175,75 +3398,95 @@ function drawMainBody(c, w, text, pal, rng) {
       const size = isWord
         ? Math.min(maxFont * 0.72, (w * 0.54) / Math.max(unit.length * 0.56, 1))
         : Math.min(maxFont, step * 0.92);
-      const jitterX = (rng() - 0.5) * 8;
-      const jitterRot = (rng() - 0.5) * 0.045;
+      const jitterX = (rng() - 0.5) * 10;
+      const jitterRot = (rng() - 0.5) * 0.055;
       c.save();
       c.translate(colX + jitterX, startY + i * step);
       c.rotate(jitterRot);
-      drawCalligraphyText(c, unit, 0, 0, Math.round(size), pal, rng, false);
+      drawCalligraphyText(c, unit, 0, 0, Math.round(size), pal, rng, false, haloPaper);
       c.restore();
     }
   };
 
   if (units.length <= 6) {
-    const maxFont = units.length <= 3 ? 168 : units.length === 4 ? 148 : 122;
+    const maxFont = units.length <= 3 ? 172 : units.length === 4 ? 152 : 124;
     drawColumn(units, cx, maxFont);
   } else {
-    // Traditional right-to-left two vertical columns
     const half = Math.ceil(units.length / 2);
-    const rightCol = units.slice(0, half);
-    const leftCol = units.slice(half);
-    drawColumn(rightCol, cx + 116, 114);
-    drawColumn(leftCol, cx - 116, 114);
+    drawColumn(units.slice(0, half), cx + 118, 114);
+    drawColumn(units.slice(half), cx - 118, 114);
   }
 }
 
-function drawCoreAndTail(c, w, h, pal, rng) {
+function drawCoreAndTail(c, w, h, pal, rng, density) {
   const cx = w / 2;
-  const baseY = 1045;
+  const baseY = 1008;
+  const isRich = density === 'rich';
 
-  // Swirling cloud-seal coil (符膽雲篆)
-  const coilPts = [];
-  for (let i = 0; i <= 42; i++) {
-    const t = i / 42;
-    const angle = t * Math.PI * 4.2 + (rng() - 0.5) * 0.12;
-    const rad = 22 + t * 92;
-    coilPts.push([
-      cx + Math.cos(angle) * rad * 1.18,
-      baseY + 75 + Math.sin(angle) * rad * 0.68
+  // 1. Furious multi-ring eccentric spiral vortex (急急如律令 連環急轉圈)
+  const vortexPts = [];
+  const rings = isRich ? 5.8 : density === 'medium' ? 4.2 : 2.8;
+  const totalPts = Math.round(rings * 16);
+  for (let i = 0; i <= totalPts; i++) {
+    const t = i / totalPts;
+    const angle = t * Math.PI * 2 * rings + (rng() - 0.5) * 0.16;
+    const rad = 18 + t * (isRich ? 148 : 112) + Math.sin(angle * 2) * 14;
+    vortexPts.push([
+      cx + Math.cos(angle) * rad * 1.15,
+      baseY + 95 + Math.sin(angle) * rad * 0.62
     ]);
   }
-  drawBrushPath(c, coilPts, 14, pal.ink, rng);
+  drawBrushPath(c, vortexPts, isRich ? 15 : 13, pal.ink, rng, { alpha: 0.9, samples: 6 });
 
-  // Central grounding lightning/spine stroke (符腳)
+  // 2. Bold cross-suppression strokes (十字鎮煞＋斜斬筆勢)
+  if (density !== 'minimal') {
+    drawBrushPath(c, [
+      [cx - 196, baseY + 86],
+      [cx - 40, baseY + 72],
+      [cx + 80, baseY + 84],
+      [cx + 198, baseY + 74]
+    ], 15, pal.ink, rng, { alpha: 0.88 });
+    drawBrushPath(c, [
+      [cx - 155, baseY + 148],
+      [cx + 15, baseY + 132],
+      [cx + 165, baseY + 146]
+    ], 12, pal.ink, rng, { alpha: 0.82 });
+  }
+
+  // 3. Dramatic jagged lightning spine plunging down into a sweeping tail hook (符腳收煞)
   drawBrushPath(c, [
-    [cx + (rng() - 0.5) * 14, baseY - 22],
-    [cx - 32, baseY + 55],
-    [cx + 38, baseY + 125],
-    [cx - 18, baseY + 210],
-    [cx + 8, baseY + 286]
-  ], 17, pal.ink, rng);
+    [cx + (rng() - 0.5) * 16, baseY - 26],
+    [cx - 56, baseY + 52],
+    [cx + 68, baseY + 114],
+    [cx - 52, baseY + 188],
+    [cx + 42, baseY + 252],
+    [cx - 12, baseY + 324],
+    [cx + 46, baseY + 356]
+  ], 19, pal.ink, rng, { alpha: 0.94 });
 
-  // Left & right sweeping stabilizing strokes
+  // 4. Sweeping left & right grounding hooks (左右鎮壓大撇捺)
   drawBrushPath(c, [
-    [cx - 34, baseY + 150],
-    [cx - 110, baseY + 215],
-    [cx - 165, baseY + 265]
-  ], 13, pal.ink, rng);
+    [cx - 28, baseY + 178],
+    [cx - 118, baseY + 242],
+    [cx - 198, baseY + 308],
+    [cx - 154, baseY + 332]
+  ], 15, pal.ink, rng, { alpha: 0.9 });
 
   drawBrushPath(c, [
-    [cx + 34, baseY + 150],
-    [cx + 115, baseY + 215],
-    [cx + 172, baseY + 265]
-  ], 13, pal.ink, rng);
+    [cx + 28, baseY + 178],
+    [cx + 124, baseY + 244],
+    [cx + 206, baseY + 312],
+    [cx + 152, baseY + 336]
+  ], 15, pal.ink, rng, { alpha: 0.9 });
 
-  // Seven-star constellation dots (七星罡)
+  // 5. Big Dipper 7-star constellation (七星罡步)
   const stars = [
-    [-128, 36], [-86, 62], [-38, 48], [6, 74], [52, 62], [96, 86], [134, 58]
+    [-148, 22], [-96, 48], [-44, 34], [6, 62], [58, 48], [108, 76], [152, 44]
   ];
+  c.save();
   c.strokeStyle = pal.ink;
-  c.lineWidth = 3.2;
-  c.globalAlpha = 0.7;
+  c.lineWidth = 3.6;
+  c.globalAlpha = 0.78;
   c.beginPath();
   stars.forEach(([sx, sy], idx) => {
     const px = cx + sx;
@@ -3253,55 +3496,80 @@ function drawCoreAndTail(c, w, h, pal, rng) {
   });
   c.stroke();
   c.fillStyle = pal.ink;
-  c.globalAlpha = 0.92;
+  c.globalAlpha = 0.95;
   for (const [sx, sy] of stars) {
     c.beginPath();
-    c.arc(cx + sx, baseY + sy, 7.5, 0, Math.PI * 2);
+    c.arc(cx + sx, baseY + sy, 8.2, 0, Math.PI * 2);
     c.fill();
   }
-  c.globalAlpha = 1;
+  c.restore();
 }
 
 function drawDedication(c, dedication, pal, rng) {
   const clean = (dedication || '').trim();
   if (!clean) return;
-  const x = 114;
+  const x = 104;
   const chars = [...clean].slice(0, 14);
-  const step = Math.min(38, 420 / Math.max(chars.length, 1));
-  const startY = 820;
+  const step = Math.min(36, 400 / Math.max(chars.length, 1));
+  const startY = 815;
   const fontStack = '"BiauKai", "DFKai-SB", "Kaiti TC", "Songti TC", Georgia, serif';
   c.save();
   c.font = `600 ${Math.round(step * 0.82)}px ${fontStack}`;
   c.fillStyle = pal.ink;
   c.textAlign = 'center';
   c.textBaseline = 'middle';
-  c.globalAlpha = 0.86;
+  c.globalAlpha = 0.9;
   for (let i = 0; i < chars.length; i++) {
     c.fillText(chars[i], x + (rng() - 0.5) * 2, startY + i * step);
   }
   c.restore();
 }
 
+function drawTopHeavenSeal(c, w, pal, rng, density) {
+  if (density === 'minimal') return;
+  const cx = w / 2;
+  const cy = 286;
+  const r = 42;
+  c.save();
+  c.translate(cx + (rng() - 0.5) * 14, cy);
+  c.rotate((rng() - 0.5) * 0.14);
+  c.strokeStyle = pal.seal;
+  c.lineWidth = 5;
+  c.globalAlpha = 0.42;
+  c.beginPath();
+  c.arc(0, 0, r, 0, Math.PI * 2);
+  c.stroke();
+  c.lineWidth = 2;
+  c.beginPath();
+  c.arc(0, 0, r - 8, 0, Math.PI * 2);
+  c.stroke();
+  c.fillStyle = pal.seal;
+  c.font = '700 28px "BiauKai", "DFKai-SB", Georgia, serif';
+  c.textAlign = 'center';
+  c.textBaseline = 'middle';
+  c.fillText('敕', 0, -14);
+  c.fillText('印', 0, 16);
+  c.restore();
+}
+
 function drawSeal(c, sealId, pal, rng) {
   const txt = SEAL_TEXT[sealId];
   if (!txt) return;
-  const size = 112;
-  const x = 152;
-  const y = 1236;
+  const size = 114;
+  const x = 148;
+  const y = 1244;
   c.save();
   c.translate(x, y);
   c.rotate((rng() - 0.5) * 0.08 - 0.03);
 
-  // Carved vermilion frame
   c.strokeStyle = pal.seal;
   c.lineWidth = 7;
-  c.globalAlpha = 0.88;
+  c.globalAlpha = 0.9;
   c.strokeRect(-size / 2, -size / 2, size, size);
 
-  c.lineWidth = 2;
+  c.lineWidth = 2.2;
   c.strokeRect(-size / 2 + 9, -size / 2 + 9, size - 18, size - 18);
 
-  // Two vertical seal characters
   const fontStack = '"BiauKai", "DFKai-SB", "Songti TC", Georgia, serif';
   c.fillStyle = pal.seal;
   c.font = `700 40px ${fontStack}`;
@@ -3310,9 +3578,8 @@ function drawSeal(c, sealId, pal, rng) {
   c.fillText(txt[0], 0, -21);
   if (txt[1]) c.fillText(txt[1], 0, 23);
 
-  // Subtle weathered stone erosion dots
   c.globalCompositeOperation = 'destination-out';
-  for (let i = 0; i < 36; i++) {
+  for (let i = 0; i < 38; i++) {
     c.beginPath();
     c.arc((rng() - 0.5) * size, (rng() - 0.5) * size, 0.8 + rng() * 2.2, 0, Math.PI * 2);
     c.fill();
@@ -3323,6 +3590,7 @@ function drawSeal(c, sealId, pal, rng) {
 function renderTalisman(targetCtx, w, h, st, options = {}) {
   const transparent = Boolean(options.transparent);
   const pal = PALETTES[st.palette] || PALETTES['yellow-red'];
+  const density = st.density || 'rich';
   const rng = mulberry32(st.seed);
 
   targetCtx.clearRect(0, 0, w, h);
@@ -3330,16 +3598,17 @@ function renderTalisman(targetCtx, w, h, st, options = {}) {
     drawPaper(targetCtx, w, h, pal, rng);
   }
 
-  // Draw ink artwork on an offscreen layer so seal erosion doesn't punch through paper
   const art = document.createElement('canvas');
   art.width = w;
   art.height = h;
   const actx = art.getContext('2d');
 
-  drawFrame(actx, w, h, pal, rng);
-  drawHeader(actx, w, st.header, pal, rng);
-  drawMainBody(actx, w, st.text, pal, rng);
-  drawCoreAndTail(actx, w, h, pal, rng);
+  drawFrame(actx, w, h, pal, rng, density);
+  drawFlowingGlyphs(actx, w, h, pal, rng, density);
+  drawHeader(actx, w, st.header, pal, rng, density);
+  if (st.seal !== 'none') drawTopHeavenSeal(actx, w, pal, rng, density);
+  drawCoreAndTail(actx, w, h, pal, rng, density);
+  drawMainBody(actx, w, st.text, pal, rng, !transparent && density !== 'minimal');
   drawDedication(actx, st.dedication, pal, rng);
   drawSeal(actx, st.seal, pal, rng);
 
@@ -3684,6 +3953,7 @@ function syncControlsFromState() {
   el('dedicationInput').value = state.dedication;
   el('headerSelect').value = state.header;
   el('sealSelect').value = state.seal;
+  el('densitySelect').value = state.density;
 
   for (const btn of document.querySelectorAll('.cat-tab')) {
     const active = btn.dataset.cat === state.category;
@@ -3813,6 +4083,13 @@ el('headerSelect').onchange = event => {
 el('sealSelect').onchange = event => {
   if (isBurned || isBurning) restoreFromBurn();
   state.seal = event.target.value;
+  saveState();
+  renderCurrent();
+};
+
+el('densitySelect').onchange = event => {
+  if (isBurned || isBurning) restoreFromBurn();
+  state.density = event.target.value;
   saveState();
   renderCurrent();
 };
