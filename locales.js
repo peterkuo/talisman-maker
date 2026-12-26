@@ -1852,6 +1852,210 @@ for (const [code, extra] of Object.entries(densityMessages)) {
   if (messages[code]) Object.assign(messages[code], extra);
 }
 
+const loreMessages = {
+  "en": {
+    "loreTitle": "Talisman Stroke Guide",
+    "loreHead": "{b}: The three hooks invoke the Three Pure Ones, while “敕令” acts like an imperial decree.",
+    "loreHeadBold": "Header (符頭)",
+    "loreBody": "{b}: Banish uses the Rain radical (雨) & thunder strokes; Peace uses Sun & Moon (日月並照) & clouds; Good Luck traces the Big Dipper.",
+    "loreBodyBold": "Body Motifs (符腹)",
+    "loreCore": "{b}: The heart of the talisman—a boxed “罡” (Gang) seal for banishing, “安” aura for peace, or an inward gathering vortex for luck.",
+    "loreCoreBold": "Core (符膽)",
+    "loreTail": "{b}: Decisive final hooks and the carved vermilion seal ground the talisman and mark it officially in effect.",
+    "loreTailBold": "Tail & Seal (符腳與法印)"
+  },
+  "zh-TW": {
+    "loreTitle": "符籙結構小知識",
+    "loreHead": "{b}：三清三勾代表道教三清祖師開筆，「敕令」如同奉旨調令，象徵這張符的威嚴起手式。",
+    "loreHeadBold": "符頭",
+    "loreBody": "{b}：發洩退散採雷部「雨字頭」與雷篆；祈福平安採「日月並照」與祥雲紋；好運加持則繪入「北斗七星・魁星踢斗」。",
+    "loreBodyBold": "符腹花字",
+    "loreCore": "{b}：整張符的靈魂所在——退散以「罡」字方框包「正」鎮煞，平安以「安」字護心，好運以向內聚氣的連環渦旋收攏福運。",
+    "loreCoreBold": "符膽",
+    "loreTail": "{b}：一氣呵成的收尾大勾（鬼字腳／雙雲托座／踢斗挑鋒）將氣勢押定落實，最後蓋上朱砂法印正式生效。",
+    "loreTailBold": "符腳與法印"
+  },
+  "zh-CN": {
+    "loreTitle": "符箓结构小知识",
+    "loreHead": "{b}：三清三勾代表道教三清祖师开笔，“敕令”如同奉旨调令，象征这张符的威严起手式。",
+    "loreHeadBold": "符头",
+    "loreBody": "{b}：发泄退散采雷部“雨字头”与雷篆；祈福平安采“日月并照”与祥云纹；好运加持则绘入“北斗七星·魁星踢斗”。",
+    "loreBodyBold": "符腹花字",
+    "loreCore": "{b}：整张符的灵魂所在——退散以“罡”字方框包“正”镇煞，平安以“安”字护心，好运以向内聚气的连环涡旋收拢福运。",
+    "loreCoreBold": "符胆",
+    "loreTail": "{b}：一气呵成的收尾大勾（鬼字脚/双云托座/踢斗挑锋）将气势押定落实，最后盖上朱砂法印正式生效。",
+    "loreTailBold": "符脚与法印"
+  },
+  "ja": {
+    "loreTitle": "お札の筆致と意味",
+    "loreHead": "{b}：三清の三筆や「敕令」は、お札の権威と始まりを示す起筆です。",
+    "loreHeadBold": "符頭",
+    "loreBody": "{b}：厄払いは雷部の「雨」冠、無病息災は「日月並照」と瑞雲、開運は「北斗七星」を配しています。",
+    "loreBodyBold": "符腹（花字）",
+    "loreCore": "{b}：お札の心臓部。厄払いは「罡」の密枠、平安は「安」の護心輪、開運は福を集める渦巻を描きます。",
+    "loreCoreBold": "符胆",
+    "loreTail": "{b}：力強い収筆と朱印で気勢を定着させ、お札を完成させます。",
+    "loreTailBold": "符脚と朱印"
+  },
+  "ko": {
+    "loreTitle": "부적 문양 해설",
+    "loreHead": "{b}: 삼청 세 획과 ‘칙령(敕令)’은 부적의 시작과 권위를 뜻합니다.",
+    "loreHeadBold": "부두(符頭)",
+    "loreBody": "{b}: 액막이는 뇌부 ‘雨’ 문양, 평안은 해·달(日月)과 구름, 행운은 북두칠성을 담았습니다.",
+    "loreBodyBold": "부복 문양",
+    "loreCore": "{b}: 부적의 핵심—액막이는 ‘罡(강)’ 방진, 평안은 ‘安(안)’ 수호원, 행운은 기운을 모으는 소용돌이입니다.",
+    "loreCoreBold": "부담(符膽)",
+    "loreTail": "{b}: 힘찬 마무리 획과 붉은 도장으로 부적의 기운을 단단히 고정합니다.",
+    "loreTailBold": "부각과 도장"
+  },
+  "es": {
+    "loreTitle": "Significado de los trazos",
+    "loreHead": "{b}: Los tres ganchos evocan a los Tres Puros y “敕令” actúa como decreto oficial.",
+    "loreHeadBold": "Encabezado",
+    "loreBody": "{b}: Desahogo usa el radical de lluvia (雨) y rayos; Paz usa Sol y Luna; Suerte traza la Osa Mayor.",
+    "loreBodyBold": "Cuerpo",
+    "loreCore": "{b}: El corazón del talismán: el marco “罡” para alejar, “安” para proteger o una espiral para atraer suerte.",
+    "loreCoreBold": "Núcleo (符膽)",
+    "loreTail": "{b}: Los trazos finales y el sello bermellón fijan el talismán y lo ponen en vigor.",
+    "loreTailBold": "Pie y sello"
+  },
+  "pt": {
+    "loreTitle": "Significado dos traços",
+    "loreHead": "{b}: Os três ganchos evocam os Três Puros e “敕令” funciona como um decreto.",
+    "loreHeadBold": "Topo",
+    "loreBody": "{b}: Desabafo traz o radical chuva (雨) e raios; Paz traz Sol e Lua; Sorte desenha a Ursa Maior.",
+    "loreBodyBold": "Corpo",
+    "loreCore": "{b}: O coração do talismã: o quadro “罡” para afastar, “安” para paz ou espiral que reúne sorte.",
+    "loreCoreBold": "Núcleo (符膽)",
+    "loreTail": "{b}: Os ganchos finais e o selo vermelho encerram e validam o talismã.",
+    "loreTailBold": "Base e selo"
+  },
+  "fr": {
+    "loreTitle": "Sens des traits du talisman",
+    "loreHead": "{b} : Les trois crochets évoquent les Trois Purs et « 敕令 » fait office de décret.",
+    "loreHeadBold": "En-tête",
+    "loreBody": "{b} : Exorciser utilise la pluie (雨) et l’éclair ; Paix le Soleil et la Lune ; Chance la Grande Ourse.",
+    "loreBodyBold": "Corps",
+    "loreCore": "{b} : Le cœur du talisman : cadre « 罡 » protecteur, « 安 » apaisant ou spirale porte-bonheur.",
+    "loreCoreBold": "Cœur (符膽)",
+    "loreTail": "{b} : Les traits finaux et le sceau vermillon ancrent le talisman et le valident.",
+    "loreTailBold": "Pied et sceau"
+  },
+  "de": {
+    "loreTitle": "Bedeutung der Talisman-Striche",
+    "loreHead": "{b}: Die drei Haken stehen für die Drei Reinen, „敕令“ wirkt wie ein kaiserlicher Erlass.",
+    "loreHeadBold": "Kopfzeichen",
+    "loreBody": "{b}: Bannen nutzt Regen (雨) & Blitz; Schutz nutzt Sonne & Mond; Glück zeichnet den Großen Wagen.",
+    "loreBodyBold": "Mittelteil",
+    "loreCore": "{b}: Das Herz des Talismans: „罡“-Rahmen zum Bannen, „安“-Aura für Frieden oder Glücksspirale.",
+    "loreCoreBold": "Kern (符膽)",
+    "loreTail": "{b}: Kraftvolle Schlussstriche und das Zinnober-Siegel machen den Talisman wirksam.",
+    "loreTailBold": "Fuß & Siegel"
+  },
+  "it": {
+    "loreTitle": "Significato dei tratti",
+    "loreHead": "{b}: I tre uncini richiamano i Tre Puri e “敕令” funge da decreto ufficiale.",
+    "loreHeadBold": "Intestazione",
+    "loreBody": "{b}: Sfogo usa il radicale pioggia (雨) e fulmini; Pace usa Sole e Luna; Fortuna traccia l’Orsa Maggiore.",
+    "loreBodyBold": "Corpo",
+    "loreCore": "{b}: Il cuore del talismano: riquadro “罡” per scacciare, “安” per pace o spirale propizia.",
+    "loreCoreBold": "Nucleo (符膽)",
+    "loreTail": "{b}: I tratti finali e il sigillo vermiglio fissano e attivano il talismano.",
+    "loreTailBold": "Piede e sigillo"
+  },
+  "ru": {
+    "loreTitle": "Значение штрихов талисмана",
+    "loreHead": "{b}: Три штриха символизируют Трёх Чистых, а «敕令» — небесный указ.",
+    "loreHeadBold": "Верх (符頭)",
+    "loreBody": "{b}: От негатива — знак дождя (雨) и молния; мир — Солнце и Луна; удача — Большая Медведица.",
+    "loreBodyBold": "Тело",
+    "loreCore": "{b}: Сердце талисмана: рамка «罡» для изгнания, «安» для покоя или вихрь удачи.",
+    "loreCoreBold": "Ядро (符膽)",
+    "loreTail": "{b}: Решительные нижние росчерки и киноварная печать закрепляют действие талисмана.",
+    "loreTailBold": "Низ и печать"
+  },
+  "tr": {
+    "loreTitle": "Tılsım çizgilerinin anlamı",
+    "loreHead": "{b}: Üç kanca Üç Saf’ı simgeler; “敕令” ise ferman başlığı gibidir.",
+    "loreHeadBold": "Üst motif",
+    "loreBody": "{b}: İç dökme yağmur (雨) ve şimşek; Huzur Güneş ve Ay; Şans ise Büyük Ayı yıldızlarını taşır.",
+    "loreBodyBold": "Gövde",
+    "loreCore": "{b}: Tılsımın kalbi: uzaklaştırmak için “罡” çerçevesi, huzur için “安”, şans için toplayıcı spiral.",
+    "loreCoreBold": "Öz (符膽)",
+    "loreTail": "{b}: Güçlü bitiş çizgileri ve kırmızı mühür tılsımı resmen etkinleştirir.",
+    "loreTailBold": "Alt uç ve mühür"
+  },
+  "ar": {
+    "loreTitle": "معاني خطوط التميمة",
+    "loreHead": "{b}: الخطوط الثلاثة ترمز للبداية المهيبة، بينما تمثل «敕令» مرسوماً رسمياً.",
+    "loreHeadBold": "الترويسة",
+    "loreBody": "{b}: الإبعاد يستخدم رمز المطر (雨) والبرق؛ السلامة تستخدم الشمس والقمر؛ الحظ يرسم الدب الأكبر.",
+    "loreBodyBold": "متن التميمة",
+    "loreCore": "{b}: قلب التميمة: إطار «罡» للإبعاد، أو «安» للسلامة، أو دوامة تجمع الحظ السعيد.",
+    "loreCoreBold": "القلب (符膽)",
+    "loreTail": "{b}: الخطوط الختامية والختم القرمزي تثبّت التميمة وتعلن تفعيلها.",
+    "loreTailBold": "الذيل والختم"
+  },
+  "hi": {
+    "loreTitle": "तावीज़ की रेखाओं का अर्थ",
+    "loreHead": "{b}: तीन वक्र रेखाएँ शुभ आरंभ और “敕令” आधिकारिक आदेश का प्रतीक हैं।",
+    "loreHeadBold": "शीर्ष (符頭)",
+    "loreBody": "{b}: नकारात्मकता हटाने में वर्षा (雨) व बिजली; शांति में सूर्य-चंद्र; सौभाग्य में सप्तर्षि तारे हैं।",
+    "loreBodyBold": "मध्य भाग",
+    "loreCore": "{b}: तावीज़ का हृदय—दोष निवारण हेतु “罡” चक्र, शांति हेतु “安”, और सौभाग्य हेतु भंवर।",
+    "loreCoreBold": "केंद्र (符膽)",
+    "loreTail": "{b}: अंतिम दृढ़ रेखाएँ और सिंदूरी मुहर तावीज़ को पूर्ण और सक्रिय बनाती हैं।",
+    "loreTailBold": "निचला भाग व मुहर"
+  },
+  "bn": {
+    "loreTitle": "তাবিজের রেখার অর্থ",
+    "loreHead": "{b}: তিনটি বাঁকা রেখা শুভ সূচনা এবং “敕令” রাজকীয় আদেশের প্রতীক।",
+    "loreHeadBold": "শীর্ষ (符頭)",
+    "loreBody": "{b}: অশুভ দূরে বৃষ্টি (雨) ও বজ্র; শান্তিতে সূর্য-চন্দ্র; সৌভাগ্যে সপ্তর্ষিমণ্ডল আঁকা হয়।",
+    "loreBodyBold": "মধ্যভাগ",
+    "loreCore": "{b}: তাবিজের প্রাণ—অশুভ দূরে “罡” বর্গ, শান্তিতে “安” বৃত্ত, আর সৌভাগ্যে ঘূর্ণি।",
+    "loreCoreBold": "কেন্দ্র (符膽)",
+    "loreTail": "{b}: শেষের দৃঢ় টান ও সিঁদুর সিলমোহর তাবিজটিকে আনুষ্ঠানিকভাবে সক্রিয় করে।",
+    "loreTailBold": "নিচের অংশ ও সিল"
+  },
+  "id": {
+    "loreTitle": "Arti guratan jimat",
+    "loreHead": "{b}: Tiga kait melambangkan pembuka sakral, sedangkan “敕令” layaknya titah resmi.",
+    "loreHeadBold": "Kepala (符頭)",
+    "loreBody": "{b}: Buang sial memakai tanda hujan (雨) & petir; Damai memakai Matahari-Bulan; Hoki memakai Biduk.",
+    "loreBodyBold": "Badan",
+    "loreCore": "{b}: Inti jimat: bingkai “罡” untuk mengusir sial, “安” untuk damai, atau pusaran pembawa hoki.",
+    "loreCoreBold": "Inti (符膽)",
+    "loreTail": "{b}: Guratan penutup yang tegas dan cap merah menandakan jimat resmi berlaku.",
+    "loreTailBold": "Ekor & cap"
+  },
+  "vi": {
+    "loreTitle": "Ý nghĩa các nét vẽ bùa",
+    "loreHead": "{b}: Ba nét móc tượng trưng Tam Thanh khai bút, còn “敕令” như sắc lệnh chính thức.",
+    "loreHeadBold": "Đầu bùa",
+    "loreBody": "{b}: Xả xui dùng bộ Vũ (雨) & sấm sét; Bình an dùng Nhật Nguyệt & mây lành; May mắn vẽ Bắc Đẩu.",
+    "loreBodyBold": "Thân bùa",
+    "loreCore": "{b}: Linh hồn lá bùa—khung chữ “罡” trấn áp, chữ “安” hộ thân, hoặc vòng xoáy tụ tài lộc.",
+    "loreCoreBold": "Phù đảm",
+    "loreTail": "{b}: Nét móc kết thúc dứt khoát cùng con dấu chu sa đánh dấu lá bùa có hiệu lực.",
+    "loreTailBold": "Chân bùa & ấn"
+  },
+  "th": {
+    "loreTitle": "ความหมายของลายเส้นยันต์",
+    "loreHead": "{b}: เส้นโค้งสามเส้นแทนการเปิดพู่กันอันศักดิ์สิทธิ์ และ “敕令” เปรียบเสมือนคำสั่ง",
+    "loreHeadBold": "หัวยันต์",
+    "loreBody": "{b}: ปัดเป่าใช้อักษรฝน (雨) และสายฟ้า; ปลอดภัยใช้ตะวันจันทราและเมฆมงคล; เสริมดวงวาดกลุ่มดาวกระบวยใหญ่",
+    "loreBodyBold": "ตัวยันต์",
+    "loreCore": "{b}: หัวใจของยันต์—กรอบ “罡” ปัดเป่า, วง “安” คุ้มครอง หรือเกลียวรวมโชคลาภ",
+    "loreCoreBold": "ใจยันต์",
+    "loreTail": "{b}: เส้นปิดท้ายที่หนักแน่นและตราประทับสีชาดช่วยตรึงพลังให้สมบูรณ์",
+    "loreTailBold": "หางยันต์และตรา"
+  }
+};
+for (const [code, extra] of Object.entries(loreMessages)) {
+  if (messages[code]) Object.assign(messages[code], extra);
+}
+
 function matchLanguage(tag) {
   if (!tag) return;
   const [base, ...parts] = tag.toLowerCase().replaceAll('_', '-').split('-');

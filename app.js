@@ -509,75 +509,201 @@ function drawHeader(c, w, header, pal, rng, density) {
   }
 }
 
-/* Continuous flowing "畫來畫去" cursive talisman background glyphs */
-function drawFlowingGlyphs(c, w, h, pal, rng, density) {
+/* Category-specific authentic Taoist talisman stroke vocabulary */
+function drawRainCanopy(c, cx, y, pal, rng, alpha) {
+  // Traditional 雷部「雨」字頭: elongated top bar, wide cover arch, central spine, 4 rain drops
+  drawBrushPath(c, [
+    [cx - 178, y],
+    [cx, y - 10],
+    [cx + 178, y + 4]
+  ], 13, pal.ink, rng, { alpha });
+  drawBrushPath(c, [
+    [cx - 210, y + 62],
+    [cx - 196, y + 20],
+    [cx, y + 10],
+    [cx + 196, y + 20],
+    [cx + 212, y + 64]
+  ], 11, pal.ink, rng, { alpha });
+  drawBrushPath(c, [
+    [cx, y - 4],
+    [cx - 4, y + 78]
+  ], 11, pal.ink, rng, { alpha });
+  // Four diagonal thunder-rain drops inside the canopy
+  for (const [dx, dy] of [[-128, 34], [-68, 44], [68, 44], [128, 34]]) {
+    drawBrushPath(c, [
+      [cx + dx - 12, y + dy - 6],
+      [cx + dx + 14, y + dy + 12]
+    ], 10, pal.ink, rng, { alpha });
+  }
+}
+
+function drawSunMoon(c, cx, y, pal, rng, alpha) {
+  // Traditional 日月並照: left archaic seal「日」(circle + center Yang dot), right archaic「月」(crescent)
+  const lx = cx - 172;
+  const rx = cx + 172;
+  // Left Sun (日)
+  const sunPts = [];
+  for (let i = 0; i <= 14; i++) {
+    const ang = (i / 14) * Math.PI * 2;
+    sunPts.push([lx + Math.cos(ang) * 34, y + Math.sin(ang) * 36]);
+  }
+  drawBrushPath(c, sunPts, 9, pal.ink, rng, { alpha, samples: 6 });
+  drawBrushPath(c, [[lx - 14, y], [lx + 14, y + 2]], 10, pal.ink, rng, { alpha });
+  // Right Moon (月)
+  drawBrushPath(c, [
+    [rx + 22, y - 34],
+    [rx - 22, y - 18],
+    [rx - 28, y + 14],
+    [rx + 18, y + 36]
+  ], 11, pal.ink, rng, { alpha });
+  drawBrushPath(c, [
+    [rx + 20, y - 32],
+    [rx - 2, y - 4],
+    [rx + 16, y + 34]
+  ], 8, pal.ink, rng, { alpha });
+  drawBrushPath(c, [[rx - 14, y + 2], [rx + 6, y + 4]], 7, pal.ink, rng, { alpha });
+}
+
+function drawBigDipper(c, cx, topY, pal, rng, alpha) {
+  // Authentic Big Dipper (北斗七星・魁星踢斗) sweeping top-right to bottom-left
+  const dipper = [
+    [cx + 186, topY + 28],  // 天樞
+    [cx + 214, topY + 122], // 天璇
+    [cx + 124, topY + 186], // 天機
+    [cx + 96,  topY + 98],  // 天權 (closes bowl)
+    [cx + 124, topY + 186], // back to handle start
+    [cx + 46,  topY + 332], // 玉衡
+    [cx - 88,  topY + 468], // 開陽
+    [cx - 188, topY + 612]  // 搖光
+  ];
+  c.save();
+  c.strokeStyle = pal.ink;
+  c.fillStyle = pal.ink;
+  c.lineWidth = 4.2;
+  c.globalAlpha = alpha * 0.88;
+  c.beginPath();
+  dipper.forEach(([sx, sy], idx) => (idx === 0 ? c.moveTo(sx, sy) : c.lineTo(sx, sy)));
+  c.stroke();
+  c.globalAlpha = Math.min(0.92, alpha * 1.35);
+  for (const [sx, sy] of dipper) {
+    c.beginPath();
+    c.arc(sx, sy, 8.2, 0, Math.PI * 2);
+    c.fill();
+  }
+  c.restore();
+}
+
+function drawFlowingGlyphs(c, w, h, pal, rng, density, category) {
   if (density === 'minimal') return;
   const cx = w / 2;
   const isRich = density === 'rich';
-  const alpha = isRich ? 0.52 : 0.34;
+  const alpha = isRich ? 0.54 : 0.36;
 
-  // 1. Tall flowing cursive vertical-loop talisman spine (一筆連綿草篆直貫)
-  const spine = [];
-  const segs = isRich ? 6 : 4;
-  for (let i = 0; i < segs; i++) {
-    const y0 = 296 + i * (680 / segs);
-    const dy = 680 / segs;
-    const dir = i % 2 === 0 ? 1 : -1;
-    const span = 128 + rng() * 54;
-    // Cursive calligraphy rhythm: horizontal sweep -> sharp turn -> sweeping loop -> vertical drop
-    spine.push(
-      [cx - dir * span * 0.82, y0 + dy * 0.08],
-      [cx + dir * span * 0.92, y0 + dy * 0.16 + (rng() - 0.5) * 14],
-      [cx + dir * span * 0.32, y0 + dy * 0.54],
-      [cx - dir * span * 0.96, y0 + dy * 0.44],
-      [cx - dir * span * 0.46, y0 + dy * 0.86]
-    );
-  }
-  spine.push([cx, 1020]);
-  drawBrushPath(c, spine, isRich ? 12.5 : 10, pal.ink, rng, { alpha, samples: 14 });
+  if (category === 'banish') {
+    // 1. 雷部「雨」字頭 beneath header
+    drawRainCanopy(c, cx, 304, pal, rng, alpha * 1.25);
 
-  // 2. Flanking cursive Taoist brush strokes (左右雷篆・鬼字腳筆勢)
-  const glyphCount = isRich ? 5 : 3;
-  for (let i = 0; i < glyphCount; i++) {
-    const gy = 330 + i * (620 / Math.max(glyphCount - 1, 1)) + (rng() - 0.5) * 20;
-    const dir = i % 2 === 0 ? -1 : 1;
-    const gx = cx + dir * (148 + rng() * 26);
-    // Cursive radical: top bar -> sweeping vertical hook -> tight loop -> flick
-    drawBrushPath(c, [
-      [gx - dir * 56, gy - 34],
-      [gx + dir * 48, gy - 44],
-      [gx + dir * 12, gy + 10],
-      [gx + dir * 54, gy + 28],
-      [gx - dir * 18, gy + 56],
-      [gx - dir * 54, gy + 20],
-      [gx + dir * 24, gy - 6]
-    ], 10, pal.ink, rng, { alpha: alpha * 0.95, samples: 10 });
-  }
-
-  // 3. Asymmetric vertical constellation chain on the right flank (星斗連珠)
-  if (isRich) {
-    const starPts = [];
-    for (let i = 0; i < 7; i++) {
-      starPts.push([
-        cx + 216 + (i % 2 === 0 ? 16 : -14) + (rng() - 0.5) * 14,
-        335 + i * 102 + (rng() - 0.5) * 16
-      ]);
+    // 2. Sharp cursive thunder-bolt & 雷/鬼 continuous ribbon
+    const spine = [];
+    const segs = isRich ? 5 : 3;
+    for (let i = 0; i < segs; i++) {
+      const y0 = 384 + i * (580 / segs);
+      const dy = 580 / segs;
+      const dir = i % 2 === 0 ? 1 : -1;
+      const span = 136 + rng() * 48;
+      spine.push(
+        [cx - dir * span * 0.85, y0 + dy * 0.08],
+        [cx + dir * span * 0.92, y0 + dy * 0.22],
+        [cx + dir * span * 0.28, y0 + dy * 0.56],
+        [cx - dir * span * 0.94, y0 + dy * 0.48],
+        [cx - dir * span * 0.36, y0 + dy * 0.88]
+      );
     }
-    c.save();
-    c.strokeStyle = pal.ink;
-    c.fillStyle = pal.ink;
-    c.lineWidth = 2.8;
-    c.globalAlpha = 0.48;
-    c.beginPath();
-    starPts.forEach(([sx, sy], idx) => (idx === 0 ? c.moveTo(sx, sy) : c.lineTo(sx, sy)));
-    c.stroke();
-    c.globalAlpha = 0.72;
-    for (const [sx, sy] of starPts) {
-      c.beginPath();
-      c.arc(sx, sy, 5.8, 0, Math.PI * 2);
-      c.fill();
+    spine.push([cx, 1004]);
+    drawBrushPath(c, spine, isRich ? 12 : 9.5, pal.ink, rng, { alpha, samples: 12 });
+
+    // 3. Flanking thunder-glyph hooks (左右雷篆斬煞勢)
+    const count = isRich ? 4 : 2;
+    for (let i = 0; i < count; i++) {
+      const gy = 435 + i * (490 / Math.max(count - 1, 1));
+      const dir = i % 2 === 0 ? -1 : 1;
+      const gx = cx + dir * 164;
+      drawBrushPath(c, [
+        [gx - dir * 48, gy - 32],
+        [gx + dir * 42, gy - 38],
+        [gx + dir * 6, gy + 14],
+        [gx + dir * 46, gy + 32],
+        [gx - dir * 32, gy + 48]
+      ], 9.5, pal.ink, rng, { alpha: alpha * 0.95, samples: 8 });
     }
-    c.restore();
+  } else if (category === 'bless') {
+    // 1. 日月並照 (Sun on left, Moon on right)
+    drawSunMoon(c, cx, 344, pal, rng, alpha * 1.3);
+
+    // 2. Smooth protective auspicious cloud-scroll ribbon (祥雲護身連筆)
+    const cloudRibbon = [];
+    const waves = isRich ? 6 : 4;
+    for (let i = 0; i <= waves; i++) {
+      const t = i / waves;
+      const y = 398 + t * 578;
+      const dir = i % 2 === 0 ? -1 : 1;
+      cloudRibbon.push(
+        [cx + dir * (144 + rng() * 28), y - 22],
+        [cx + dir * (178 + rng() * 18), y + 18],
+        [cx + dir * 72, y + 32]
+      );
+    }
+    drawBrushPath(c, cloudRibbon, isRich ? 11.5 : 9, pal.ink, rng, { alpha: alpha * 0.92, samples: 14 });
+
+    // 3. Symmetrical protective cloud petals flanking the wish text (祥雲壽紋)
+    const pairs = isRich ? [480, 675, 865] : [540, 810];
+    for (const py of pairs) {
+      for (const dir of [-1, 1]) {
+        const px = cx + dir * 168;
+        drawBrushPath(c, [
+          [px - dir * 24, py - 38],
+          [px + dir * 36, py - 24],
+          [px + dir * 44, py + 12],
+          [px - dir * 12, py + 32],
+          [px - dir * 34, py + 6],
+          [px + dir * 14, py - 6]
+        ], 9, pal.ink, rng, { alpha: alpha * 0.9, samples: 10 });
+      }
+    }
+  } else {
+    // 'luck': 1. Authentic Big Dipper (北斗七星・魁星踢斗)
+    drawBigDipper(c, cx, 326, pal, rng, alpha * 1.15);
+
+    // 2. Flowing auspicious ruyi & prosperity knot ribbon (如意招財連筆)
+    const luckSpine = [];
+    const loops = isRich ? 5 : 3;
+    for (let i = 0; i < loops; i++) {
+      const y0 = 336 + i * (630 / loops);
+      const dy = 630 / loops;
+      const dir = i % 2 === 0 ? -1 : 1;
+      luckSpine.push(
+        [cx + dir * 142, y0 + dy * 0.14],
+        [cx - dir * 136, y0 + dy * 0.44],
+        [cx - dir * 72, y0 + dy * 0.78],
+        [cx + dir * 108, y0 + dy * 0.88]
+      );
+    }
+    drawBrushPath(c, luckSpine, isRich ? 11.5 : 9, pal.ink, rng, { alpha: alpha * 0.88, samples: 14 });
+
+    // 3. Flanking ruyi (如意) upward-curling prosperity scrolls
+    const ys = isRich ? [410, 625, 835] : [490, 770];
+    for (const ry of ys) {
+      for (const dir of [-1, 1]) {
+        const rx = cx + dir * 176;
+        drawBrushPath(c, [
+          [rx - dir * 18, ry + 34],
+          [rx + dir * 34, ry + 12],
+          [rx + dir * 42, ry - 24],
+          [rx, ry - 38],
+          [rx - dir * 22, ry - 12]
+        ], 9, pal.ink, rng, { alpha: alpha * 0.92, samples: 10 });
+      }
+    }
   }
 }
 
@@ -687,88 +813,120 @@ function drawMainBody(c, w, text, pal, rng, haloPaper) {
   }
 }
 
-function drawCoreAndTail(c, w, h, pal, rng, density) {
+function drawCoreAndTail(c, w, h, pal, rng, density, category) {
   const cx = w / 2;
-  const baseY = 1008;
+  const baseY = 1004;
   const isRich = density === 'rich';
 
-  // 1. Furious multi-ring eccentric spiral vortex (急急如律令 連環急轉圈)
-  const vortexPts = [];
-  const rings = isRich ? 5.8 : density === 'medium' ? 4.2 : 2.8;
-  const totalPts = Math.round(rings * 16);
-  for (let i = 0; i <= totalPts; i++) {
-    const t = i / totalPts;
-    const angle = t * Math.PI * 2 * rings + (rng() - 0.5) * 0.16;
-    const rad = 18 + t * (isRich ? 148 : 112) + Math.sin(angle * 2) * 14;
-    vortexPts.push([
-      cx + Math.cos(angle) * rad * 1.15,
-      baseY + 95 + Math.sin(angle) * rad * 0.62
-    ]);
-  }
-  drawBrushPath(c, vortexPts, isRich ? 15 : 13, pal.ink, rng, { alpha: 0.9, samples: 6 });
+  if (category === 'banish') {
+    // Classic 罡 (Gang) talisman core: hand-brushed 四/井 gate box + 「正」 core + rapid spiral vortex
+    const bx = 92;
+    const by = 64;
+    const cy = baseY + 96;
+    drawBrushPath(c, [[cx - bx, cy - by], [cx + bx, cy - by - 4], [cx + bx - 6, cy + by], [cx - bx + 4, cy + by + 4], [cx - bx, cy - by]], 13, pal.ink, rng, { alpha: 0.9, smooth: false });
+    // Inner 「正」 character strokes inside the 罡 box
+    drawBrushPath(c, [[cx - 56, cy - 30], [cx + 56, cy - 32]], 11, pal.ink, rng, { alpha: 0.92 });
+    drawBrushPath(c, [[cx, cy - 30], [cx, cy + 40]], 12, pal.ink, rng, { alpha: 0.92 });
+    drawBrushPath(c, [[cx + 2, cy + 2], [cx + 46, cy]], 10, pal.ink, rng, { alpha: 0.88 });
+    drawBrushPath(c, [[cx - 38, cy - 4], [cx - 38, cy + 38]], 10, pal.ink, rng, { alpha: 0.88 });
+    drawBrushPath(c, [[cx - 64, cy + 40], [cx + 64, cy + 38]], 12, pal.ink, rng, { alpha: 0.92 });
 
-  // 2. Bold cross-suppression strokes (十字鎮煞＋斜斬筆勢)
-  if (density !== 'minimal') {
+    // Furious outer vortex coils locking the 罡 core
+    const vortexPts = [];
+    const rings = isRich ? 4.4 : density === 'medium' ? 3.0 : 2.0;
+    const totalPts = Math.round(rings * 16);
+    for (let i = 0; i <= totalPts; i++) {
+      const t = i / totalPts;
+      const angle = t * Math.PI * 2 * rings;
+      const rad = 76 + t * (isRich ? 96 : 62) + Math.sin(angle * 2) * 10;
+      vortexPts.push([cx + Math.cos(angle) * rad * 1.12, cy + Math.sin(angle) * rad * 0.64]);
+    }
+    drawBrushPath(c, vortexPts, 12, pal.ink, rng, { alpha: 0.78, samples: 6 });
+
+    // 「鬼」字收煞大勾 + 閃電雙撇符腳
     drawBrushPath(c, [
-      [cx - 196, baseY + 86],
-      [cx - 40, baseY + 72],
-      [cx + 80, baseY + 84],
-      [cx + 198, baseY + 74]
-    ], 15, pal.ink, rng, { alpha: 0.88 });
+      [cx, baseY + 150],
+      [cx - 48, baseY + 218],
+      [cx + 58, baseY + 278],
+      [cx + 156, baseY + 324],
+      [cx + 188, baseY + 266]
+    ], 18, pal.ink, rng, { alpha: 0.94 });
     drawBrushPath(c, [
-      [cx - 155, baseY + 148],
-      [cx + 15, baseY + 132],
-      [cx + 165, baseY + 146]
-    ], 12, pal.ink, rng, { alpha: 0.82 });
+      [cx - 24, baseY + 178],
+      [cx - 122, baseY + 252],
+      [cx - 196, baseY + 322]
+    ], 15, pal.ink, rng, { alpha: 0.9 });
+  } else if (category === 'bless') {
+    // Protective 「安／正」 double-aura heart core + calm cradling cloud base
+    const cy = baseY + 96;
+    const rings = isRich ? 3.5 : 2.2;
+    const pts = [];
+    for (let i = 0; i <= 48; i++) {
+      const t = i / 48;
+      const ang = t * Math.PI * 2 * rings;
+      const rad = 46 + t * (isRich ? 102 : 70);
+      pts.push([cx + Math.cos(ang) * rad * 1.15, cy + Math.sin(ang) * rad * 0.68]);
+    }
+    drawBrushPath(c, pts, 12.5, pal.ink, rng, { alpha: 0.84, samples: 6 });
+    drawCalligraphyText(c, '安', cx, cy, 82, pal, rng, true, false);
+
+    // Cradling symmetrical cloud-lotus base (雙雲托座)
+    drawBrushPath(c, [
+      [cx - 198, baseY + 268],
+      [cx - 124, baseY + 318],
+      [cx - 32, baseY + 278],
+      [cx, baseY + 336],
+      [cx + 32, baseY + 278],
+      [cx + 124, baseY + 318],
+      [cx + 198, baseY + 268]
+    ], 15, pal.ink, rng, { alpha: 0.92 });
+    drawBrushPath(c, [[cx, baseY + 162], [cx, baseY + 332]], 15, pal.ink, rng, { alpha: 0.9 });
+  } else {
+    // 'luck': Inward-gathering prosperity vortex + rising 踢斗 upward-flicking tail
+    const cy = baseY + 96;
+    const rings = isRich ? 5.2 : density === 'medium' ? 3.6 : 2.4;
+    const totalPts = Math.round(rings * 16);
+    const vortexPts = [];
+    for (let i = 0; i <= totalPts; i++) {
+      const t = i / totalPts;
+      const angle = -t * Math.PI * 2 * rings;
+      const rad = (isRich ? 156 : 118) * (1 - t * 0.84);
+      vortexPts.push([cx + Math.cos(angle) * rad * 1.14, cy + Math.sin(angle) * rad * 0.64]);
+    }
+    drawBrushPath(c, vortexPts, 13.5, pal.ink, rng, { alpha: 0.88, samples: 6 });
+    drawBrushPath(c, [[cx - 178, cy], [cx + 178, cy - 8]], 13, pal.ink, rng, { alpha: 0.82 });
+
+    // Energetic upward-sweeping 踢斗 tail (高升挑鋒)
+    drawBrushPath(c, [
+      [cx, baseY + 150],
+      [cx - 36, baseY + 242],
+      [cx + 26, baseY + 326],
+      [cx + 164, baseY + 286],
+      [cx + 214, baseY + 212]
+    ], 17, pal.ink, rng, { alpha: 0.94 });
+    drawBrushPath(c, [
+      [cx - 34, baseY + 206],
+      [cx - 134, baseY + 286],
+      [cx - 198, baseY + 242]
+    ], 14, pal.ink, rng, { alpha: 0.88 });
   }
 
-  // 3. Dramatic jagged lightning spine plunging down into a sweeping tail hook (符腳收煞)
-  drawBrushPath(c, [
-    [cx + (rng() - 0.5) * 16, baseY - 26],
-    [cx - 56, baseY + 52],
-    [cx + 68, baseY + 114],
-    [cx - 52, baseY + 188],
-    [cx + 42, baseY + 252],
-    [cx - 12, baseY + 324],
-    [cx + 46, baseY + 356]
-  ], 19, pal.ink, rng, { alpha: 0.94 });
-
-  // 4. Sweeping left & right grounding hooks (左右鎮壓大撇捺)
-  drawBrushPath(c, [
-    [cx - 28, baseY + 178],
-    [cx - 118, baseY + 242],
-    [cx - 198, baseY + 308],
-    [cx - 154, baseY + 332]
-  ], 15, pal.ink, rng, { alpha: 0.9 });
-
-  drawBrushPath(c, [
-    [cx + 28, baseY + 178],
-    [cx + 124, baseY + 244],
-    [cx + 206, baseY + 312],
-    [cx + 152, baseY + 336]
-  ], 15, pal.ink, rng, { alpha: 0.9 });
-
-  // 5. Big Dipper 7-star constellation (七星罡步)
+  // Seven-star constellation accent across the upper core (七星罡步)
   const stars = [
-    [-148, 22], [-96, 48], [-44, 34], [6, 62], [58, 48], [108, 76], [152, 44]
+    [-144, 18], [-94, 42], [-42, 28], [6, 54], [56, 42], [104, 68], [148, 38]
   ];
   c.save();
   c.strokeStyle = pal.ink;
-  c.lineWidth = 3.6;
-  c.globalAlpha = 0.78;
+  c.lineWidth = 3.2;
+  c.globalAlpha = 0.72;
   c.beginPath();
-  stars.forEach(([sx, sy], idx) => {
-    const px = cx + sx;
-    const py = baseY + sy;
-    if (idx === 0) c.moveTo(px, py);
-    else c.lineTo(px, py);
-  });
+  stars.forEach(([sx, sy], idx) => (idx === 0 ? c.moveTo(cx + sx, baseY + sy) : c.lineTo(cx + sx, baseY + sy)));
   c.stroke();
   c.fillStyle = pal.ink;
-  c.globalAlpha = 0.95;
+  c.globalAlpha = 0.92;
   for (const [sx, sy] of stars) {
     c.beginPath();
-    c.arc(cx + sx, baseY + sy, 8.2, 0, Math.PI * 2);
+    c.arc(cx + sx, baseY + sy, 7.6, 0, Math.PI * 2);
     c.fill();
   }
   c.restore();
@@ -872,11 +1030,12 @@ function renderTalisman(targetCtx, w, h, st, options = {}) {
   art.height = h;
   const actx = art.getContext('2d');
 
+  const category = st.category || 'banish';
   drawFrame(actx, w, h, pal, rng, density);
-  drawFlowingGlyphs(actx, w, h, pal, rng, density);
+  drawFlowingGlyphs(actx, w, h, pal, rng, density, category);
   drawHeader(actx, w, st.header, pal, rng, density);
   if (st.seal !== 'none') drawTopHeavenSeal(actx, w, pal, rng, density);
-  drawCoreAndTail(actx, w, h, pal, rng, density);
+  drawCoreAndTail(actx, w, h, pal, rng, density, category);
   drawMainBody(actx, w, st.text, pal, rng, !transparent && density !== 'minimal');
   drawDedication(actx, st.dedication, pal, rng);
   drawSeal(actx, st.seal, pal, rng);
@@ -1259,6 +1418,10 @@ function translate() {
   setBoldParagraph(el('guideCraft'), t.guideCraft, t.guideCraftBold);
   setBoldParagraph(el('guideBurn'), t.guideBurn, t.guideBurnBold);
   setBoldParagraph(el('guideShare'), t.guideShare, t.guideShareBold);
+  setBoldParagraph(el('loreHead'), t.loreHead, t.loreHeadBold);
+  setBoldParagraph(el('loreBody'), t.loreBody, t.loreBodyBold);
+  setBoldParagraph(el('loreCore'), t.loreCore, t.loreCoreBold);
+  setBoldParagraph(el('loreTail'), t.loreTail, t.loreTailBold);
 
   if (isBurned) {
     el('burnSummary').textContent = (t.burnDoneSummary || '"{text}" activated').replace('{text}', state.text || '—');
@@ -1313,6 +1476,7 @@ for (const id of ['catBanish', 'catBless', 'catLuck']) {
     state.category = event.currentTarget.dataset.cat;
     syncControlsFromState();
     saveState();
+    renderCurrent();
   };
 }
 
