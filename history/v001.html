@@ -1,0 +1,3871 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; base-uri 'none'; form-action 'none'">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f2ede2">
+  <meta name="description" content="Talisman Maker — craft traditional-style paper talismans for playful venting or heartfelt blessings, burn them to take effect, or share high-res images offline.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Talisman Maker">
+  <meta property="og:description" content="Craft traditional paper talismans for playful venting or heartfelt blessings. Burn to activate or export & share offline.">
+  <title>Talisman Maker</title>
+  <meta name="robots" content="noindex">
+  <style>
+:root {
+  --bg: #f2ede2;
+  --surface: #fbf8f1;
+  --surface-alt: #eae3d4;
+  --ink: #27221d;
+  --ink-soft: #635a50;
+  --accent: #a6261b;
+  --accent-hover: #8e1f15;
+  --burn: #3b2f2a;
+  --line: #dcd4c3;
+  --radius: 12px;
+  --tap-min: 44px;
+  --top-gap: 40px;
+  font: 100%/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+}
+* { box-sizing: border-box; }
+@supports (height: 1svh) {
+  :root { --top-gap: clamp(32px, 4.5svh, 56px); }
+}
+@media (max-height: 500px) {
+  :root { --top-gap: 20px; }
+}
+
+body {
+  margin: 0;
+  padding: calc(env(safe-area-inset-top, 0px) + var(--top-gap)) max(14px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  justify-content: center;
+  background: var(--bg);
+}
+
+.shell {
+  width: min(100%, 66rem);
+  min-width: 0;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  gap: 10px;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 44px;
+}
+.title-group {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  min-width: 0;
+}
+.title-group strong {
+  font-size: 1.08rem;
+  letter-spacing: 0.01em;
+  overflow-wrap: anywhere;
+}
+.version-meta {
+  font-size: 0.84rem;
+  color: var(--ink-soft);
+  white-space: nowrap;
+}
+.byline {
+  opacity: 0.82;
+}
+
+button, select, input, #offline {
+  font: inherit;
+  color: inherit;
+  border-radius: var(--radius);
+}
+button, select, #offline {
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  border: 1px solid transparent;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+button:active { filter: brightness(0.92); }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+.icon-btn {
+  background: var(--surface-alt);
+  border-color: var(--line);
+  font-weight: 600;
+  padding: 0 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(280px, 1fr) auto;
+  gap: 12px;
+  min-height: 0;
+  align-items: stretch;
+}
+
+/* Preview Stage */
+.stage-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+  padding: 4px 0;
+}
+.stage {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  min-height: 280px;
+  max-height: 54dvh;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 14px 12px;
+  overflow: hidden;
+}
+#talismanCanvas {
+  display: block;
+  height: 100%;
+  max-height: calc(54dvh - 28px);
+  width: auto;
+  max-width: 100%;
+  aspect-ratio: 1 / 2;
+  object-fit: contain;
+  border-radius: 3px;
+  box-shadow: 0 10px 26px rgba(42, 31, 18, 0.2), 0 2px 6px rgba(42, 31, 18, 0.12);
+}
+
+.stage-pill {
+  position: absolute;
+  top: 10px;
+  inset-inline-end: 10px;
+  min-height: 44px;
+  padding: 6px 12px;
+  background: rgba(251, 248, 241, 0.92);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: 0.85rem;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+}
+.stage-pill:hover { background: var(--surface); }
+
+/* Burn Ritual Overlay */
+.burn-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(34, 27, 22, 0.86);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  z-index: 4;
+}
+.burn-overlay[hidden] { display: none; }
+.burn-card {
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 20px 18px;
+  width: min(100%, 19rem);
+  text-align: center;
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.3);
+}
+.burn-seal {
+  transform: rotate(-4deg);
+}
+.burn-summary {
+  margin: 0;
+  font-size: 0.96rem;
+  font-weight: 600;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.burn-actions {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+  margin-top: 4px;
+}
+.burn-actions button {
+  flex: 1;
+  padding: 8px 10px;
+  font-size: 0.92rem;
+}
+
+/* Control Panel */
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.cat-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  background: var(--surface-alt);
+  padding: 4px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+}
+.cat-tab {
+  min-height: 44px;
+  padding: 6px 8px;
+  background: transparent;
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+  font-weight: 600;
+  border-radius: 10px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cat-tab.active {
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+}
+
+.preset-row {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+  scrollbar-width: thin;
+}
+.preset-chip {
+  flex: 0 0 auto;
+  min-height: 44px;
+  padding: 6px 14px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: 0.92rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.preset-chip.active {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: #fdf3f1;
+  font-weight: 600;
+}
+
+.input-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+.main-field {
+  flex: 1;
+  min-width: 0;
+}
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.field-label {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+input[type="text"], .panel select, #language {
+  min-height: 44px;
+  padding: 8px 12px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  font-size: 1rem;
+  width: 100%;
+}
+input[type="text"]:focus, .panel select:focus {
+  border-color: var(--accent);
+}
+
+.style-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 12px;
+  white-space: nowrap;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+/* Mobile collapsible style panel */
+.style-panel {
+  display: none;
+  flex-direction: column;
+  gap: 12px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 14px;
+}
+.style-panel.open {
+  display: flex;
+}
+.style-sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.style-sheet-head h3 {
+  margin: 0;
+  font-size: 0.98rem;
+}
+.small-btn {
+  padding: 4px 12px;
+  font-size: 0.88rem;
+}
+
+.control-block {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.swatch-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.swatch-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  font-size: 0.88rem;
+  text-align: start;
+}
+.swatch-btn.active {
+  border-color: var(--accent);
+  background: #fdf3f1;
+  font-weight: 600;
+}
+.swatch-dot {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 3px solid;
+  flex: 0 0 auto;
+}
+
+.two-col {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+/* Action Bar */
+.action-bar {
+  display: grid;
+  grid-template-columns: 1fr auto 1.15fr;
+  gap: 8px;
+  margin-top: 2px;
+}
+.action-bar button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 10px 12px;
+  font-size: 0.94rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.btn-primary {
+  background: var(--accent);
+  color: #fffef9;
+}
+.btn-primary:hover { background: var(--accent-hover); }
+.btn-burn {
+  background: var(--burn);
+  color: #f9efe4;
+}
+.btn-secondary {
+  background: var(--surface-alt);
+  border: 1px solid var(--line);
+  color: var(--ink);
+}
+.btn-ghost {
+  background: transparent;
+  border: 1px solid var(--line);
+  color: var(--ink);
+}
+
+/* Desktop Two-Column Layout */
+@media (min-width: 820px) {
+  .workspace {
+    grid-template-columns: minmax(320px, 1.05fr) minmax(340px, 0.95fr);
+    grid-template-rows: 1fr;
+    gap: 20px;
+    align-items: start;
+  }
+  .stage {
+    min-height: 540px;
+    max-height: calc(100dvh - 120px);
+    padding: 24px 20px;
+  }
+  #talismanCanvas {
+    max-height: calc(100dvh - 170px);
+  }
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    padding: 18px;
+    gap: 14px;
+  }
+  .style-toggle-btn,
+  .style-sheet-head {
+    display: none;
+  }
+  .style-panel {
+    display: flex;
+    background: transparent;
+    border: 0;
+    padding: 0;
+    border-radius: 0;
+  }
+  .preset-row {
+    flex-wrap: wrap;
+    overflow-x: visible;
+  }
+}
+
+/* Dialogs */
+dialog {
+  color: inherit;
+  width: min(92vw, 28rem);
+  max-height: 86dvh;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+  padding: 20px;
+}
+dialog::backdrop { background: rgba(31, 25, 20, 0.42); }
+.dialog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.dialog-head h2 { margin: 0; font-size: 1.15rem; }
+.dialog-desc {
+  margin: 0 0 12px;
+  font-size: 0.92rem;
+  color: var(--ink-soft);
+}
+
+.export-list {
+  display: grid;
+  gap: 10px;
+}
+.export-item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  width: 100%;
+  padding: 12px 14px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  text-align: start;
+}
+.export-item:hover { border-color: var(--accent); }
+.export-item strong { font-size: 0.98rem; }
+.export-item small { font-size: 0.85rem; color: var(--ink-soft); }
+
+.help-lang {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 12px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+}
+.help-lang label { font-weight: 600; }
+#language {
+  width: auto;
+  min-width: max(7.4rem, 130px);
+  max-width: 65%;
+  white-space: nowrap;
+}
+.help-guide p {
+  margin: 0 0 10px;
+  font-size: 0.94rem;
+  line-height: 1.55;
+}
+.help-note {
+  color: var(--ink-soft);
+  font-size: 0.88rem;
+  padding: 10px 12px;
+  background: var(--bg);
+  border-radius: 10px;
+}
+
+h3 { margin: 14px 0 4px; font-size: 0.98rem; }
+p { margin-top: 4px; }
+#offline {
+  display: block;
+  margin-top: 12px;
+  text-align: center;
+  background: var(--surface-alt);
+  border-color: var(--line);
+  text-decoration: none;
+  padding: 10px 12px;
+  overflow-wrap: anywhere;
+}
+footer {
+  border-top: 1px solid var(--line);
+  margin-top: 18px;
+  padding-top: 12px;
+  font-size: 0.92rem;
+}
+.footer-links {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+.footer-links a {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+footer a, summary { color: var(--accent); cursor: pointer; }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+#update[hidden] { display: none; }
+#update {
+  max-width: 100%;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--surface-alt);
+  border-color: var(--line);
+  overflow-wrap: anywhere;
+}
+#update:disabled { opacity: 0.6; }
+#updateStatus:not(:empty) { display: block; margin-block: 6px; font-size: 0.94rem; }
+
+#versions { margin-block: 14px; border-block: 1px solid var(--line); overflow-wrap: anywhere; }
+#versions summary { display: list-item; margin: 0; padding-block: 12px; min-height: 46px; font-weight: 600; cursor: pointer; }
+#versions[open] { padding-bottom: 10px; }
+#versions p { margin: 6px 0 12px; font-size: 0.94rem; line-height: 1.5; }
+.current-version { font-weight: 600; }
+#pastVersions { list-style: none; padding: 0; margin: 0; }
+#pastVersions li { display: flex; align-items: center; gap: 6px; padding: 8px 0; border-top: 1px solid var(--line); flex-wrap: wrap; }
+#pastVersions div { flex: 1 0 6rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+#pastVersions time { display: block; font-weight: 400; font-size: 0.85rem; color: var(--ink-soft); }
+#pastVersions a, #allVersions { display: flex; align-items: center; justify-content: center; font: inherit; color: inherit; background: var(--surface-alt); text-decoration: none; padding: 8px 12px; border-radius: 12px; min-width: 48px; min-height: 44px; text-align: center; touch-action: manipulation; }
+#pastVersions span { display: flex; flex-wrap: wrap; gap: 6px; flex: 2 0 max-content; max-width: 100%; }
+#pastVersions a { flex: 1 0 auto; min-width: 4rem; max-width: 100%; overflow-wrap: break-word; }
+#allVersions { width: 100%; margin-top: 4px; cursor: pointer; }
+#versions [hidden] { display: none; }
+#versions :focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
+#pastVersions a:active { opacity: 0.72; }
+
+#toast {
+  position: fixed;
+  inset: auto auto calc(env(safe-area-inset-bottom, 0px) + 18px) 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 10px 18px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--surface);
+  font-size: 0.94rem;
+  max-width: min(92vw, 24rem);
+  text-align: center;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.22);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.18s ease;
+}
+#toast:popover-open, #toast.show { opacity: 1; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+</style>
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <div class="title-group">
+        <strong id="appTitle" data-text="title">Talisman Maker</strong>
+        <span class="version-meta" dir="ltr"><small id="version"></small><small class="byline"> by TaiOne</small></span>
+      </div>
+      <button id="help" class="icon-btn" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+    </header>
+
+    <div class="workspace">
+      <section class="stage-wrap" aria-label="Talisman preview">
+        <div class="stage" id="stage">
+          <canvas id="talismanCanvas" width="720" height="1440"></canvas>
+          <button id="rebrush" class="stage-pill" type="button">
+            <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16.5 9.5a6.5 6.5 0 1 1-1.9-4.6"/><path d="M16.5 3.5v3.5H13"/></svg>
+            <span data-text="rebrush">Redraw ink</span>
+          </button>
+
+          <div id="burnOverlay" class="burn-overlay" hidden>
+            <div class="burn-card">
+              <div class="burn-seal" aria-hidden="true">
+                <svg viewBox="0 0 120 120" width="96" height="96">
+                  <rect x="6" y="6" width="108" height="108" rx="6" fill="none" stroke="#b02518" stroke-width="6"/>
+                  <rect x="14" y="14" width="92" height="92" rx="3" fill="none" stroke="#b02518" stroke-width="2" stroke-dasharray="6 2"/>
+                  <text x="60" y="54" text-anchor="middle" fill="#b02518" font-size="26" font-weight="700" font-family="serif">符已化</text>
+                  <text x="60" y="86" text-anchor="middle" fill="#b02518" font-size="19" font-weight="700" font-family="serif">即刻生效</text>
+                </svg>
+              </div>
+              <p id="burnSummary" class="burn-summary"></p>
+              <div class="burn-actions">
+                <button id="restoreBtn" type="button" class="btn-secondary" data-text="restoreTalisman">Restore talisman</button>
+                <button id="reburnBtn" type="button" class="btn-ghost" data-text="burnAgain">Burn again</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel" aria-label="Customize talisman">
+        <div class="cat-tabs" id="catTabs" role="tablist">
+          <button id="catBanish" class="cat-tab active" type="button" role="tab" aria-selected="true" data-cat="banish" data-text="catBanish">Vent &amp; Banish</button>
+          <button id="catBless" class="cat-tab" type="button" role="tab" aria-selected="false" data-cat="bless" data-text="catBless">Peace &amp; Bless</button>
+          <button id="catLuck" class="cat-tab" type="button" role="tab" aria-selected="false" data-cat="luck" data-text="catLuck">Good Luck</button>
+        </div>
+
+        <div id="presetRow" class="preset-row" role="group" aria-label="Templates"></div>
+
+        <div class="input-row">
+          <label class="field main-field">
+            <span class="field-label" data-text="mainTextLabel">Main wish</span>
+            <input id="mainText" type="text" maxlength="12" autocomplete="off" spellcheck="false" value="小人退散">
+          </label>
+          <button id="styleToggle" class="btn-secondary style-toggle-btn" type="button" aria-expanded="false" aria-controls="stylePanel">
+            <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="2"/><path d="M8 6h9M3 6h1"/><circle cx="14" cy="14" r="2"/><path d="M3 14h9M16 14h1"/></svg>
+            <span data-text="styleBtn">Paper &amp; Seal</span>
+          </button>
+        </div>
+
+        <div id="stylePanel" class="style-panel">
+          <div class="style-sheet-head">
+            <h3 data-text="styleBtn">Paper &amp; Seal</h3>
+            <button id="styleDone" class="btn-ghost small-btn" type="button" data-text="done">Done</button>
+          </div>
+
+          <label class="field">
+            <span class="field-label" data-text="dedicationLabel">Dedication (optional)</span>
+            <input id="dedicationInput" type="text" maxlength="14" autocomplete="off" spellcheck="false" placeholder="">
+          </label>
+
+          <div class="control-block">
+            <span class="field-label" data-text="paperInkLabel">Paper &amp; Ink</span>
+            <div id="paletteGroup" class="swatch-grid" role="radiogroup">
+              <button id="palYellowRed" class="swatch-btn active" type="button" data-palette="yellow-red">
+                <span class="swatch-dot" style="background:#e8c252;border-color:#b02518"></span>
+                <span data-text="palYellowRed">Yellow · Cinnabar</span>
+              </button>
+              <button id="palYellowInk" class="swatch-btn" type="button" data-palette="yellow-ink">
+                <span class="swatch-dot" style="background:#e8c252;border-color:#1f1c18"></span>
+                <span data-text="palYellowInk">Yellow · Ink</span>
+              </button>
+              <button id="palRedGold" class="swatch-btn" type="button" data-palette="red-gold">
+                <span class="swatch-dot" style="background:#b2261c;border-color:#f0cc75"></span>
+                <span data-text="palRedGold">Crimson · Gold</span>
+              </button>
+              <button id="palRiceRed" class="swatch-btn" type="button" data-palette="rice-red">
+                <span class="swatch-dot" style="background:#efe7d4;border-color:#a82317"></span>
+                <span data-text="palRiceRed">Xuan · Cinnabar</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="two-col">
+            <label class="field">
+              <span class="field-label" data-text="headerLabel">Header</span>
+              <select id="headerSelect">
+                <option value="sanqing" data-text="hdrSanqing">Three Pure Ones</option>
+                <option value="chiling" data-text="hdrChiling">Decree (敕令)</option>
+                <option value="cloud" data-text="hdrCloud">Cloud Scroll</option>
+                <option value="none" data-text="hdrNone">Minimal</option>
+              </select>
+            </label>
+            <label class="field">
+              <span class="field-label" data-text="sealLabel">Seal stamp</span>
+              <select id="sealSelect">
+                <option value="banish" data-text="sealBanish">退散 (Banish)</option>
+                <option value="peace" data-text="sealPeace">平安 (Peace)</option>
+                <option value="luck" data-text="sealLuck">大吉 (Great Luck)</option>
+                <option value="active" data-text="sealActive">生效 (Activated)</option>
+                <option value="none" data-text="sealNone">None</option>
+              </select>
+            </label>
+          </div>
+        </div>
+
+        <div class="action-bar" id="actionBar">
+          <button id="burnBtn" class="btn-burn" type="button">
+            <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10.5 2.5c.8 2.8-2 4.3-2 6.8 0 1.4 1 2.4 2.2 2.4 1.4 0 2.3-1.2 2.3-2.8 1.9 1.4 3 3.4 3 5.6A6 6 0 1 1 4 14.5c0-3 2-5.4 4.2-7.3 1-1 1.7-2.4 2.3-4.7z"/></svg>
+            <span data-text="burnAction">Burn to activate</span>
+          </button>
+          <button id="exportBtn" class="btn-secondary" type="button" aria-haspopup="dialog">
+            <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3v10m0 0-3.5-3.5M10 13l3.5-3.5M4 16h12"/></svg>
+            <span data-text="exportBtn">Export</span>
+          </button>
+          <button id="shareBtn" class="btn-primary" type="button">
+            <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="14.5" cy="4.5" r="2.2"/><circle cx="5.5" cy="10" r="2.2"/><circle cx="14.5" cy="15.5" r="2.2"/><path d="M7.5 8.9 12.5 5.6M7.5 11.1l5 3.3"/></svg>
+            <span data-text="shareBtn">Share image</span>
+          </button>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <dialog id="exportDialog" aria-labelledby="exportTitle">
+    <form method="dialog" class="dialog-head">
+      <h2 id="exportTitle" data-text="exportTitle">Export Talisman</h2>
+      <button id="closeExport" class="icon-btn" aria-label="Close">×</button>
+    </form>
+    <p class="dialog-desc" data-text="exportHint">All images are generated locally on your device. Nothing is uploaded.</p>
+    <div class="export-list">
+      <button id="expStandard" class="export-item" type="button">
+        <strong data-text="expStandardTitle">Paper Talisman PNG</strong>
+        <small data-text="expStandardDesc">High-res traditional paper strip (720×1440)</small>
+      </button>
+      <button id="expTransparent" class="export-item" type="button">
+        <strong data-text="expTransparentTitle">Transparent Ink PNG</strong>
+        <small data-text="expTransparentDesc">Calligraphy &amp; seal without paper background</small>
+      </button>
+      <button id="expWallpaper" class="export-item" type="button">
+        <strong data-text="expWallpaperTitle">9:16 Phone Wallpaper</strong>
+        <small data-text="expWallpaperDesc">Centered on warm textured backdrop (1080×1920)</small>
+      </button>
+      <button id="expA4" class="export-item" type="button">
+        <strong data-text="expA4Title">A4 Printable Sheet</strong>
+        <small data-text="expA4Desc">3 talismans per A4 page with trim guides</small>
+      </button>
+    </div>
+  </dialog>
+
+  <dialog id="helpDialog" aria-labelledby="guide">
+    <form method="dialog" class="dialog-head">
+      <h2 id="guide" data-text="help">Help</h2>
+      <button id="close" class="icon-btn" aria-label="Close">×</button>
+    </form>
+
+    <div class="help-lang">
+      <label for="language" data-text="language">Language</label>
+      <select id="language" aria-label="Language"></select>
+    </div>
+
+    <div class="help-guide">
+      <p id="guideCraft"></p>
+      <p id="guideBurn"></p>
+      <p id="guideShare"></p>
+      <p class="help-note" data-text="culturalNote"></p>
+    </div>
+
+    <p data-text="fixedVersion"></p>
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">View other apps by TaiOne ↗</a>
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=talisman-maker&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <details dir="ltr" lang="en"><summary>© 2026 TaiOne · MIT License</summary><pre>MIT License
+
+Copyright (c) 2026 TaiOne
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre></details>
+      </div>
+    </footer>
+  </dialog>
+  <div id="toast" popover="manual" role="status" aria-live="polite"></div>
+<script>
+const RELEASE = 'v001';
+</script>
+<script>
+'use strict';
+
+const messages = {
+  "en": {
+    "name": "English",
+    "pastTitle": "Version history",
+    "pastCurrent": "Current version",
+    "pastHint": "Open a fixed version in a new tab with separate settings, or download its HTML file. Your current app stays unchanged.",
+    "openPast": "Open",
+    "savePast": "Download",
+    "pastAll": "Show all versions",
+    "pastLoading": "Loading…",
+    "pastEmpty": "No earlier versions available.",
+    "pastUnavailable": "Connect to the internet and reopen version history to retry.",
+    "language": "Language",
+    "auto": "Automatic",
+    "help": "Help",
+    "close": "Close",
+    "installApple": "In Safari, tap Share → Add to Home Screen → Add.",
+    "installAndroid": "In Chrome, open the ⋮ menu and choose Install or Add to Home screen. Follow the prompts.",
+    "download": "Download offline HTML",
+    "browserUpdates": "Your browser checks for updates when you open this page.",
+    "updates": "To update this installed app, select “Check for updates and install”. The new version takes effect next time you open it.",
+    "downloadHelp": "Save the current version as an offline HTML file. This does not update the installed app. Download again for a newer version.",
+    "fixedVersion": "The HTML file never updates itself, even online. Download it again for a newer version.",
+    "author": "TaiOne sounds like Taiwan. If these little tools make your day a bit easier, I hope they’ll bring Taiwan a little closer to your heart.",
+    "feedback": "Report issue / suggestion / wish",
+    "clear": "Clear",
+    "checkUpdate": "Check for updates and install",
+    "checking": "Checking…",
+    "latest": "Already up to date.",
+    "updated": "Update saved. It will apply next time you open the app.",
+    "updateFailed": "Update failed. Try again when online."
+  },
+  "zh-TW": {
+    "name": "繁體中文",
+    "pastTitle": "歷史版本",
+    "pastCurrent": "目前版本",
+    "pastHint": "開啟舊版會另開分頁，版本固定、設定分開保存，不影響目前版本。也可下載單檔 HTML。",
+    "openPast": "開啟",
+    "savePast": "下載",
+    "pastAll": "顯示全部版本",
+    "pastLoading": "載入中…",
+    "pastEmpty": "目前沒有可用的舊版。",
+    "pastUnavailable": "無法載入。請確認網路連線後重新展開歷史版本。",
+    "language": "語言",
+    "auto": "自動偵測",
+    "help": "使用說明",
+    "close": "關閉",
+    "installApple": "在 Safari 點「分享」→「加入主畫面」→「加入」。",
+    "installAndroid": "在 Chrome 點「⋮」，選擇「安裝」或「加到主畫面」，再依畫面提示操作。",
+    "download": "下載離線版 HTML",
+    "browserUpdates": "連網開啟或重新載入時，瀏覽器會自動檢查並套用新版。",
+    "updates": "主畫面版只在你按「檢查更新並安裝」時更新，下次開啟時生效。",
+    "downloadHelp": "另存目前版本為離線 HTML。下載不會更新主畫面版。要用新版，請更新後再下載。",
+    "fixedVersion": "離線 HTML 即使連網也不會自動更新。想用新版時，請重新下載。",
+    "author": "TaiOne，諧音「臺灣」。希望你喜歡這些小工具，也因此多喜歡臺灣一點。",
+    "feedback": "回報問題／建議／敲碗",
+    "clear": "清除",
+    "checkUpdate": "檢查更新並安裝",
+    "checking": "檢查中…",
+    "latest": "已是最新版。",
+    "updated": "新版已下載，下次開啟時生效。",
+    "updateFailed": "更新失敗，請確認連線後再試。"
+  },
+  "zh-CN": {
+    "name": "简体中文",
+    "pastTitle": "历史版本",
+    "pastCurrent": "当前版本",
+    "pastHint": "旧版会在新标签页中打开，版本固定，设置单独保存，不影响当前版本。也可下载单个 HTML 文件。",
+    "openPast": "打开",
+    "savePast": "下载",
+    "pastAll": "显示全部版本",
+    "pastLoading": "正在加载…",
+    "pastEmpty": "暂无可用的旧版。",
+    "pastUnavailable": "加载失败。请联网后重新展开历史版本。",
+    "language": "语言",
+    "auto": "自动检测",
+    "help": "使用说明",
+    "close": "关闭",
+    "installApple": "在 Safari 中点“分享”→“添加到主屏幕”→“添加”。",
+    "installAndroid": "在 Chrome 中点按“⋮”，选择“安装”或“添加到主屏幕”，再按提示操作。",
+    "download": "下载离线版 HTML",
+    "browserUpdates": "浏览器每次打开时自动检查并更新。",
+    "updates": "主屏幕版仅在你点击“检查更新并安装”时更新，下次打开时生效。",
+    "downloadHelp": "将当前版本另存为离线 HTML。下载不会更新已安装的应用。更新后请重新下载。",
+    "fixedVersion": "离线 HTML 即使联网也不会自动更新。想用新版时，请重新下载。",
+    "author": "TaiOne，谐音“台湾”。希望你喜欢这些小工具，也因此多喜欢台湾一点。",
+    "feedback": "反馈问题／建议／许愿",
+    "clear": "清除",
+    "checkUpdate": "检查更新并安装",
+    "checking": "检查中…",
+    "latest": "已是最新版。",
+    "updated": "新版已下载，下次打开时生效。",
+    "updateFailed": "更新失败，请检查网络后重试。"
+  },
+  "ja": {
+    "name": "日本語",
+    "pastTitle": "バージョン履歴",
+    "pastCurrent": "現在のバージョン",
+    "pastHint": "旧版は別のタブで開きます。自動更新はなく、設定は別に保存されます。現在の版には影響しません。HTML ファイルもダウンロードできます。",
+    "openPast": "開く",
+    "savePast": "ダウンロード",
+    "pastAll": "すべてのバージョンを表示",
+    "pastLoading": "読み込み中…",
+    "pastEmpty": "利用できる旧版はありません。",
+    "pastUnavailable": "接続を確認して履歴を開き直してください。",
+    "language": "言語",
+    "auto": "自動",
+    "help": "使い方",
+    "close": "閉じる",
+    "installApple": "Safari で「共有」→「ホーム画面に追加」→「追加」。",
+    "installAndroid": "Chrome で「⋮」をタップし、「インストール」または「ホーム画面に追加」を選んで画面の指示に従います。",
+    "download": "オフライン版 HTML を保存",
+    "browserUpdates": "ブラウザでは開くたびに更新を確認します。",
+    "updates": "インストール版は「更新を確認してインストール」を押したときだけ更新され、次回起動時に反映されます。",
+    "downloadHelp": "現在の版をオフライン用 HTML として保存します。インストール版は更新されません。更新後に再度ダウンロードしてください。",
+    "fixedVersion": "HTML ファイルはオンラインでも自動更新されません。新版を使うには再度ダウンロードしてください。",
+    "author": "TaiOne は「台湾」と響きが似ています。この小さなツールを気に入って、台湾のことも少し好きになってくれたらうれしいです。",
+    "feedback": "不具合報告・ご提案・リクエスト",
+    "clear": "クリア",
+    "checkUpdate": "更新を確認してインストール",
+    "checking": "確認中…",
+    "latest": "最新のバージョンです。",
+    "updated": "次回起動時に新しいバージョンが適用されます。",
+    "updateFailed": "更新できませんでした。接続を確認して再試行してください。"
+  },
+  "ko": {
+    "name": "한국어",
+    "pastTitle": "버전 기록",
+    "pastCurrent": "현재 버전",
+    "pastHint": "이전 버전은 새 탭에서 열리며 자동으로 업데이트되지 않습니다. 설정은 별도로 저장되며 현재 버전에는 영향을 주지 않습니다. HTML 파일도 받을 수 있습니다.",
+    "openPast": "열기",
+    "savePast": "다운로드",
+    "pastAll": "모든 버전 표시",
+    "pastLoading": "불러오는 중…",
+    "pastEmpty": "사용 가능한 이전 버전이 없습니다.",
+    "pastUnavailable": "인터넷 연결을 확인하고 버전 기록을 다시 여세요.",
+    "language": "언어",
+    "auto": "자동",
+    "help": "도움말",
+    "close": "닫기",
+    "installApple": "Safari에서 공유 → 홈 화면에 추가 → 추가를 탭하세요.",
+    "installAndroid": "Chrome에서 ⋮ 메뉴를 열고 설치 또는 홈 화면에 추가를 선택한 다음 화면 안내를 따르세요.",
+    "download": "오프라인 HTML 다운로드",
+    "browserUpdates": "브라우저에서는 열 때마다 업데이트를 확인합니다.",
+    "updates": "설치된 앱은 ‘업데이트 확인 및 설치’를 누를 때만 업데이트됩니다. 다음 실행부터 적용됩니다.",
+    "downloadHelp": "현재 버전을 오프라인 HTML로 저장합니다. 설치된 앱은 업데이트되지 않습니다. 업데이트 후 다시 다운로드하세요.",
+    "fixedVersion": "HTML 파일은 인터넷에 연결해도 자동으로 업데이트되지 않습니다. 새 버전은 다시 다운로드하세요.",
+    "author": "TaiOne은 대만의 영어 이름인 Taiwan과 발음이 비슷해요. 이 작은 도구들이 마음에 드셨다면 대만도 조금 더 좋아해 주시면 좋겠어요.",
+    "feedback": "문제 신고 / 제안 / 새 앱 요청",
+    "clear": "초기화",
+    "checkUpdate": "업데이트 확인 및 설치",
+    "checking": "확인 중…",
+    "latest": "최신 버전입니다.",
+    "updated": "새 버전은 다음에 열 때 적용됩니다.",
+    "updateFailed": "업데이트에 실패했습니다. 연결을 확인하고 다시 시도하세요."
+  },
+  "es": {
+    "name": "Español",
+    "pastTitle": "Historial de versiones",
+    "pastCurrent": "Versión actual",
+    "pastHint": "Abre una versión fija en otra pestaña con ajustes independientes o descarga el archivo HTML. La versión actual no cambia.",
+    "openPast": "Abrir",
+    "savePast": "Descargar",
+    "pastAll": "Ver todas las versiones",
+    "pastLoading": "Cargando…",
+    "pastEmpty": "No hay versiones anteriores disponibles.",
+    "pastUnavailable": "Comprueba la conexión y vuelve a abrir el historial.",
+    "language": "Idioma",
+    "auto": "Automático",
+    "help": "Ayuda",
+    "close": "Cerrar",
+    "installApple": "En Safari, toca Compartir → Añadir a pantalla de inicio → Añadir.",
+    "installAndroid": "En Chrome, abre el menú ⋮, elige Instalar o Añadir a la pantalla de inicio y sigue las instrucciones.",
+    "download": "Descargar HTML sin conexión",
+    "browserUpdates": "El navegador busca actualizaciones al abrir la página.",
+    "updates": "Para actualizar la aplicación instalada, pulsa «Buscar e instalar actualizaciones». El cambio se aplicará al volver a abrirla.",
+    "downloadHelp": "Guarda la versión actual como HTML sin conexión. La descarga no actualiza la aplicación instalada. Vuelve a descargar el archivo tras actualizar.",
+    "fixedVersion": "El archivo HTML no se actualiza automáticamente, ni siquiera con conexión. Vuelve a descargarlo para obtener una versión nueva.",
+    "author": "TaiOne suena a Taiwán. Si te gustan estas pequeñas herramientas, espero que también le tomes un poco más de cariño a Taiwán.",
+    "feedback": "Reportar problema / sugerencia / idea",
+    "clear": "Borrar",
+    "checkUpdate": "Buscar e instalar actualizaciones",
+    "checking": "Buscando…",
+    "latest": "Ya tienes la última versión.",
+    "updated": "La actualización se aplicará la próxima vez que abras la aplicación.",
+    "updateFailed": "No se pudo actualizar. Comprueba la conexión y vuelve a intentarlo."
+  },
+  "pt": {
+    "name": "Português",
+    "pastTitle": "Histórico de versões",
+    "pastCurrent": "Versão atual",
+    "pastHint": "Abra uma versão fixa em outra aba com configurações separadas ou baixe o arquivo HTML. A versão atual não muda.",
+    "openPast": "Abrir",
+    "savePast": "Baixar",
+    "pastAll": "Ver todas as versões",
+    "pastLoading": "Carregando…",
+    "pastEmpty": "Não há versões anteriores disponíveis.",
+    "pastUnavailable": "Confira a conexão e abra o histórico novamente.",
+    "language": "Idioma",
+    "auto": "Automático",
+    "help": "Ajuda",
+    "close": "Fechar",
+    "installApple": "No Safari, toque em Compartilhar → Adicionar à Tela de Início → Adicionar.",
+    "installAndroid": "No Chrome, abra o menu ⋮, escolha Instalar ou Adicionar à tela inicial e siga as instruções.",
+    "download": "Baixar HTML para uso offline",
+    "browserUpdates": "O navegador procura atualizações ao abrir a página.",
+    "updates": "Para atualizar o aplicativo instalado, toque em “Verificar e instalar atualizações”. A nova versão será usada na próxima abertura.",
+    "downloadHelp": "Salva a versão atual como HTML offline. O download não atualiza o aplicativo instalado. Baixe o arquivo novamente após atualizar.",
+    "fixedVersion": "O arquivo HTML não se atualiza sozinho, mesmo com internet. Baixe-o novamente para obter uma versão mais recente.",
+    "author": "TaiOne soa como Taiwan. Se você gostar destas pequenas ferramentas, espero que goste um pouquinho mais de Taiwan também.",
+    "feedback": "Relatar problema / sugestão / ideia",
+    "clear": "Limpar",
+    "checkUpdate": "Verificar e instalar atualizações",
+    "checking": "Verificando…",
+    "latest": "Você já tem a versão mais recente.",
+    "updated": "A nova versão será aplicada na próxima vez que abrir o app.",
+    "updateFailed": "Falha ao atualizar. Confira a conexão e tente novamente."
+  },
+  "fr": {
+    "name": "Français",
+    "pastTitle": "Historique des versions",
+    "pastCurrent": "Version actuelle",
+    "pastHint": "Ouvrez une version fixe dans un nouvel onglet avec ses propres réglages ou téléchargez le fichier HTML. La version actuelle reste inchangée.",
+    "openPast": "Ouvrir",
+    "savePast": "Télécharger",
+    "pastAll": "Voir toutes les versions",
+    "pastLoading": "Chargement…",
+    "pastEmpty": "Aucune version antérieure disponible.",
+    "pastUnavailable": "Vérifiez votre connexion et rouvrez l’historique.",
+    "language": "Langue",
+    "auto": "Automatique",
+    "help": "Aide",
+    "close": "Fermer",
+    "installApple": "Dans Safari, touchez Partager → Sur l’écran d’accueil → Ajouter.",
+    "installAndroid": "Dans Chrome, ouvrez le menu ⋮, choisissez Installer ou Ajouter à l’écran d’accueil, puis suivez les instructions.",
+    "download": "Télécharger le fichier HTML hors ligne",
+    "browserUpdates": "Le navigateur recherche les mises à jour à chaque ouverture.",
+    "updates": "Pour mettre à jour l’application installée, choisissez « Rechercher et installer les mises à jour ». La mise à jour prendra effet à la prochaine ouverture.",
+    "downloadHelp": "Enregistre la version actuelle en HTML hors ligne sans mettre à jour l’application installée. Téléchargez à nouveau le fichier après la mise à jour.",
+    "fixedVersion": "Le fichier HTML ne se met jamais à jour automatiquement, même en ligne. Téléchargez-le à nouveau pour obtenir une version plus récente.",
+    "author": "TaiOne se prononce presque comme Taïwan. Si ces petits outils vous plaisent, j’espère qu’ils vous feront aimer Taïwan un peu plus.",
+    "feedback": "Signaler un bug / suggestion / idée",
+    "clear": "Effacer",
+    "checkUpdate": "Rechercher et installer les mises à jour",
+    "checking": "Vérification…",
+    "latest": "La version est à jour.",
+    "updated": "La mise à jour s’appliquera à la prochaine ouverture.",
+    "updateFailed": "Échec de la mise à jour. Vérifiez la connexion et réessayez."
+  },
+  "de": {
+    "name": "Deutsch",
+    "pastTitle": "Versionsverlauf",
+    "pastCurrent": "Aktuelle Version",
+    "pastHint": "Öffne eine feste Version mit eigenen Einstellungen in einem neuen Tab oder lade die HTML-Datei herunter. Die aktuelle Version bleibt unverändert.",
+    "openPast": "Öffnen",
+    "savePast": "Herunterladen",
+    "pastAll": "Alle Versionen anzeigen",
+    "pastLoading": "Wird geladen…",
+    "pastEmpty": "Keine älteren Versionen verfügbar.",
+    "pastUnavailable": "Prüfe die Internetverbindung und öffne den Versionsverlauf erneut.",
+    "language": "Sprache",
+    "auto": "Automatisch",
+    "help": "Hilfe",
+    "close": "Schließen",
+    "installApple": "In Safari auf Teilen → Zum Home-Bildschirm → Hinzufügen tippen.",
+    "installAndroid": "Öffne in Chrome das Menü ⋮, wähle „Installieren“ oder „Zum Startbildschirm hinzufügen“ und folge den Anweisungen.",
+    "download": "HTML für die Offline-Nutzung laden",
+    "browserUpdates": "Der Browser sucht bei jedem Öffnen nach Updates.",
+    "updates": "Zum Aktualisieren der installierten App „Updates suchen und installieren“ wählen. Die neue Version wird beim nächsten Öffnen aktiv.",
+    "downloadHelp": "Speichert die aktuelle Version als Offline-HTML. Die installierte App bleibt unverändert. Nach einem Update die Datei erneut herunterladen.",
+    "fixedVersion": "Die HTML-Datei wird auch mit Internetverbindung nicht automatisch aktualisiert. Lade sie für eine neuere Version erneut herunter.",
+    "author": "TaiOne klingt wie Taiwan. Wenn dir diese kleinen Helfer gefallen, hoffe ich, dass dir auch Taiwan ein wenig mehr ans Herz wächst.",
+    "feedback": "Problem melden / Vorschlag / Wunsch",
+    "clear": "Löschen",
+    "checkUpdate": "Updates suchen und installieren",
+    "checking": "Suche läuft…",
+    "latest": "Die Version ist aktuell.",
+    "updated": "Das Update wird beim nächsten Öffnen wirksam.",
+    "updateFailed": "Update fehlgeschlagen. Prüfe die Verbindung und versuche es erneut."
+  },
+  "it": {
+    "name": "Italiano",
+    "pastTitle": "Cronologia versioni",
+    "pastCurrent": "Versione attuale",
+    "pastHint": "Apri una versione fissa in una nuova scheda con impostazioni separate o scarica il file HTML. La versione attuale non cambia.",
+    "openPast": "Apri",
+    "savePast": "Scarica",
+    "pastAll": "Mostra tutte le versioni",
+    "pastLoading": "Caricamento…",
+    "pastEmpty": "Nessuna versione precedente disponibile.",
+    "pastUnavailable": "Controlla la connessione e riapri la cronologia.",
+    "language": "Lingua",
+    "auto": "Automatica",
+    "help": "Guida",
+    "close": "Chiudi",
+    "installApple": "In Safari tocca Condividi → Aggiungi alla schermata Home → Aggiungi.",
+    "installAndroid": "In Chrome, apri il menu ⋮, scegli Installa o Aggiungi a schermata Home e segui le istruzioni.",
+    "download": "Scarica HTML per l’uso offline",
+    "browserUpdates": "Il browser cerca aggiornamenti a ogni apertura.",
+    "updates": "Per aggiornare l’app installata, seleziona «Cerca e installa aggiornamenti». La nuova versione sarà attiva alla prossima apertura.",
+    "downloadHelp": "Salva la versione attuale come HTML offline senza aggiornare l’app installata. Scarica di nuovo il file dopo l’aggiornamento.",
+    "fixedVersion": "Il file HTML non si aggiorna da solo, nemmeno online. Scaricalo di nuovo per ottenere una versione più recente.",
+    "author": "TaiOne suona come Taiwan. Se questi piccoli strumenti ti piacciono, spero che ti facciano amare un po’ di più anche Taiwan.",
+    "feedback": "Segnala problema / suggerimento / idea",
+    "clear": "Azzera",
+    "checkUpdate": "Cerca e installa aggiornamenti",
+    "checking": "Verifica in corso…",
+    "latest": "Hai già la versione più recente.",
+    "updated": "L’aggiornamento sarà applicato alla prossima apertura.",
+    "updateFailed": "Aggiornamento non riuscito. Verifica la connessione e riprova."
+  },
+  "ru": {
+    "name": "Русский",
+    "pastTitle": "История версий",
+    "pastCurrent": "Текущая версия",
+    "pastHint": "Откройте версию без автообновлений в новой вкладке с отдельными настройками или скачайте HTML-файл. Текущая версия не изменится.",
+    "openPast": "Открыть",
+    "savePast": "Скачать",
+    "pastAll": "Все версии",
+    "pastLoading": "Загрузка…",
+    "pastEmpty": "Нет доступных предыдущих версий.",
+    "pastUnavailable": "Проверьте подключение и снова откройте историю версий.",
+    "language": "Язык",
+    "auto": "Автоматически",
+    "help": "Справка",
+    "close": "Закрыть",
+    "installApple": "В Safari нажмите «Поделиться» → «На экран Домой» → «Добавить».",
+    "installAndroid": "В Chrome откройте меню ⋮, выберите «Установить» или «Добавить на главный экран» и следуйте инструкциям.",
+    "download": "Скачать HTML для работы офлайн",
+    "browserUpdates": "При каждом открытии браузер проверяет обновления.",
+    "updates": "Чтобы обновить установленное приложение, нажмите «Проверить и установить обновления». Новая версия откроется при следующем запуске.",
+    "downloadHelp": "Сохраните текущую версию в автономный HTML-файл. Скачивание не обновляет установленное приложение. После обновления скачайте файл снова.",
+    "fixedVersion": "HTML-файл не обновляется автоматически даже при подключении к интернету. Чтобы получить новую версию, скачайте файл ещё раз.",
+    "author": "TaiOne созвучно слову «Тайвань». Надеюсь, если вам понравятся эти маленькие инструменты, Тайвань тоже станет вам чуточку ближе.",
+    "feedback": "Сообщить о проблеме / идея / пожелание",
+    "clear": "Сброс",
+    "checkUpdate": "Проверить и установить обновления",
+    "checking": "Проверка…",
+    "latest": "У вас последняя версия.",
+    "updated": "Новая версия будет доступна при следующем запуске.",
+    "updateFailed": "Не удалось обновить. Проверьте подключение и повторите попытку."
+  },
+  "tr": {
+    "name": "Türkçe",
+    "pastTitle": "Sürüm geçmişi",
+    "pastCurrent": "Geçerli sürüm",
+    "pastHint": "Ayarları ayrı tutulan sabit bir sürümü yeni sekmede açın veya HTML dosyasını indirin. Geçerli sürüm değişmez.",
+    "openPast": "Aç",
+    "savePast": "İndir",
+    "pastAll": "Tüm sürümleri göster",
+    "pastLoading": "Yükleniyor…",
+    "pastEmpty": "Önceki sürüm yok.",
+    "pastUnavailable": "Bağlantıyı kontrol edip sürüm geçmişini yeniden açın.",
+    "language": "Dil",
+    "auto": "Otomatik",
+    "help": "Yardım",
+    "close": "Kapat",
+    "installApple": "Safari’de Paylaş → Ana Ekrana Ekle → Ekle seçeneklerine dokunun.",
+    "installAndroid": "Chrome’da ⋮ menüsünü açın, Yükle veya Ana ekrana ekle seçeneğine dokunun ve talimatları izleyin.",
+    "download": "Çevrimdışı HTML dosyasını indir",
+    "browserUpdates": "Tarayıcı her açılışta güncellemeleri denetler.",
+    "updates": "Yüklü uygulamayı güncellemek için “Güncellemeleri denetle ve yükle” seçeneğine dokunun. Yeni sürüm bir sonraki açılışta etkinleşir.",
+    "downloadHelp": "Geçerli sürümü çevrimdışı HTML olarak kaydeder. Yüklü uygulama güncellenmez. Güncellemeden sonra dosyayı yeniden indirin.",
+    "fixedVersion": "HTML dosyası internete bağlıyken bile otomatik olarak güncellenmez. Yeni sürüm için dosyayı yeniden indirin.",
+    "author": "TaiOne, Tayvan gibi okunuyor. Umarım bu küçük araçları beğenir ve Tayvan’ı da biraz daha seversiniz.",
+    "feedback": "Sorun bildir / öneri / yeni uygulama isteği",
+    "clear": "Sıfırla",
+    "checkUpdate": "Güncellemeleri denetle ve yükle",
+    "checking": "Kontrol ediliyor…",
+    "latest": "Sürüm güncel.",
+    "updated": "Güncelleme bir sonraki açılışta uygulanacak.",
+    "updateFailed": "Güncelleme başarısız. Bağlantıyı kontrol edip tekrar deneyin."
+  },
+  "ar": {
+    "name": "العربية",
+    "pastTitle": "سجل الإصدارات",
+    "pastCurrent": "الإصدار الحالي",
+    "pastHint": "افتح إصدارًا ثابتًا بإعدادات مستقلة في علامة تبويب جديدة أو نزّل ملف HTML. لن يتغير الإصدار الحالي.",
+    "openPast": "فتح",
+    "savePast": "تنزيل",
+    "pastAll": "عرض كل الإصدارات",
+    "pastLoading": "جارٍ التحميل…",
+    "pastEmpty": "لا توجد إصدارات سابقة متاحة.",
+    "pastUnavailable": "تحقق من الاتصال بالإنترنت وافتح سجل الإصدارات مجددًا.",
+    "language": "اللغة",
+    "auto": "تلقائي",
+    "help": "المساعدة",
+    "close": "إغلاق",
+    "installApple": "في Safari اختر مشاركة ← إضافة إلى الشاشة الرئيسية ← إضافة.",
+    "installAndroid": "في Chrome، افتح قائمة ⋮ واختر «تثبيت» أو «إضافة إلى الشاشة الرئيسية»، ثم اتبع التعليمات.",
+    "download": "تنزيل ملف HTML للعمل دون اتصال",
+    "browserUpdates": "يتحقق المتصفح من التحديثات عند كل فتح.",
+    "updates": "لتحديث التطبيق المثبّت، اختر «التحقق من التحديثات وتثبيتها». يسري التحديث عند فتح التطبيق مجددًا.",
+    "downloadHelp": "احفظ الإصدار الحالي كملف HTML للاستخدام دون اتصال. لا يؤدي التنزيل إلى تحديث التطبيق المثبّت. نزّل الملف مجددًا بعد التحديث.",
+    "fixedVersion": "لا يتحدّث ملف HTML تلقائيًا حتى عند الاتصال بالإنترنت. نزّله مرة أخرى للحصول على إصدار أحدث.",
+    "author": "يُشبه نطق TaiOne اسم تايوان. إذا أعجبتك هذه الأدوات الصغيرة، فأتمنى أن تحبّ تايوان أكثر قليلًا أيضًا.",
+    "feedback": "الإبلاغ عن مشكلة / اقتراح / أمنية",
+    "clear": "مسح",
+    "checkUpdate": "التحقق من التحديثات وتثبيتها",
+    "checking": "جارٍ التحقّق…",
+    "latest": "لديك أحدث إصدار.",
+    "updated": "سيُطبَّق التحديث عند فتح التطبيق في المرة القادمة.",
+    "updateFailed": "تعذّر التحديث. تحقّق من الاتصال وحاول مجددًا."
+  },
+  "hi": {
+    "name": "हिन्दी",
+    "pastTitle": "संस्करण इतिहास",
+    "pastCurrent": "मौजूदा संस्करण",
+    "pastHint": "अलग सेटिंग वाला पुराना संस्करण नए टैब में खोलें या HTML फ़ाइल डाउनलोड करें। यह अपने आप अपडेट नहीं होगा और मौजूदा संस्करण नहीं बदलेगा।",
+    "openPast": "खोलें",
+    "savePast": "डाउनलोड करें",
+    "pastAll": "सभी संस्करण दिखाएँ",
+    "pastLoading": "लोड हो रहा है…",
+    "pastEmpty": "कोई पुराना संस्करण उपलब्ध नहीं है।",
+    "pastUnavailable": "इंटरनेट कनेक्शन जाँचें और इतिहास फिर से खोलें।",
+    "language": "भाषा",
+    "auto": "स्वचालित",
+    "help": "सहायता",
+    "close": "बंद करें",
+    "installApple": "Safari में शेयर करें → होम स्क्रीन पर जोड़ें → जोड़ें पर टैप करें।",
+    "installAndroid": "Chrome में ⋮ मेन्यू खोलें, इंस्टॉल करें या होम स्क्रीन पर जोड़ें चुनें और निर्देशों का पालन करें।",
+    "download": "ऑफ़लाइन इस्तेमाल के लिए HTML डाउनलोड करें",
+    "browserUpdates": "ब्राउज़र हर बार खोलने पर अपडेट जाँचता है।",
+    "updates": "इंस्टॉल किए गए ऐप को अपडेट करने के लिए “अपडेट देखें और इंस्टॉल करें” चुनें। अगली बार खोलने पर नया संस्करण चलेगा।",
+    "downloadHelp": "मौजूदा संस्करण को ऑफ़लाइन HTML फ़ाइल में सहेजें। डाउनलोड से इंस्टॉल किया गया ऐप अपडेट नहीं होगा। अपडेट के बाद फ़ाइल फिर डाउनलोड करें।",
+    "fixedVersion": "इंटरनेट से जुड़े होने पर भी HTML फ़ाइल अपने आप अपडेट नहीं होती। नए संस्करण के लिए इसे दोबारा डाउनलोड करें।",
+    "author": "TaiOne सुनने में ताइवान जैसा लगता है। उम्मीद है कि अगर आपको ये छोटे-छोटे टूल पसंद आएँ, तो ताइवान भी थोड़ा और प्यारा लगेगा।",
+    "feedback": "समस्या रिपोर्ट / सुझाव / नए ऐप का अनुरोध",
+    "clear": "रीसेट",
+    "checkUpdate": "अपडेट देखें और इंस्टॉल करें",
+    "checking": "जाँच जारी है…",
+    "latest": "आपके पास नवीनतम संस्करण है।",
+    "updated": "अगली बार ऐप खोलने पर नया संस्करण लागू होगा।",
+    "updateFailed": "अपडेट नहीं हुआ। कनेक्शन जाँचकर फिर प्रयास करें।"
+  },
+  "bn": {
+    "name": "বাংলা",
+    "pastTitle": "সংস্করণের ইতিহাস",
+    "pastCurrent": "বর্তমান সংস্করণ",
+    "pastHint": "আলাদা সেটিংসসহ পুরোনো সংস্করণ নতুন ট্যাবে খুলুন বা HTML ফাইল ডাউনলোড করুন। এটি নিজে থেকে আপডেট হবে না এবং বর্তমান সংস্করণ বদলাবে না।",
+    "openPast": "খুলুন",
+    "savePast": "ডাউনলোড",
+    "pastAll": "সব সংস্করণ দেখুন",
+    "pastLoading": "লোড হচ্ছে…",
+    "pastEmpty": "কোনো পুরোনো সংস্করণ নেই।",
+    "pastUnavailable": "ইন্টারনেট সংযোগ দেখে আবার ইতিহাস খুলুন।",
+    "language": "ভাষা",
+    "auto": "স্বয়ংক্রিয়",
+    "help": "সহায়তা",
+    "close": "বন্ধ করুন",
+    "installApple": "Safari-তে শেয়ার → হোম স্ক্রিনে যোগ করুন → যোগ করুন চাপুন।",
+    "installAndroid": "Chrome-এ ⋮ মেনু খুলুন, ইনস্টল করুন বা হোম স্ক্রিনে যোগ করুন বেছে নিন এবং নির্দেশনা অনুসরণ করুন।",
+    "download": "অফলাইনে ব্যবহারের জন্য HTML ডাউনলোড করুন",
+    "browserUpdates": "ব্রাউজার প্রতিবার খোলার সময় আপডেট খোঁজে।",
+    "updates": "ইনস্টল করা অ্যাপ আপডেট করতে “আপডেট খুঁজুন ও ইনস্টল করুন” বেছে নিন। পরের বার খুললে নতুন সংস্করণ চালু হবে।",
+    "downloadHelp": "বর্তমান সংস্করণ অফলাইন HTML ফাইল হিসেবে রাখুন। ডাউনলোড করলে ইনস্টল করা অ্যাপ আপডেট হয় না। আপডেটের পর আবার ডাউনলোড করুন।",
+    "fixedVersion": "ইন্টারনেট সংযোগ থাকলেও HTML ফাইল নিজে থেকে আপডেট হয় না। নতুন সংস্করণের জন্য আবার ডাউনলোড করুন।",
+    "author": "TaiOne নামটি শুনতে তাইওয়ানের মতো। আশা করি এই ছোট ছোট টুলগুলো আপনার ভালো লাগলে তাইওয়ানকেও আরেকটু বেশি ভালো লাগবে।",
+    "feedback": "সমস্যা জানান / পরামর্শ / নতুন অ্যাপের অনুরোধ",
+    "clear": "মুছুন",
+    "checkUpdate": "আপডেট খুঁজুন ও ইনস্টল করুন",
+    "checking": "যাচাই চলছে…",
+    "latest": "আপনার কাছে সর্বশেষ সংস্করণ আছে।",
+    "updated": "পরের বার অ্যাপ খুললে নতুন সংস্করণ চালু হবে।",
+    "updateFailed": "আপডেট হয়নি। সংযোগ দেখে আবার চেষ্টা করুন।"
+  },
+  "id": {
+    "name": "Bahasa Indonesia",
+    "pastTitle": "Riwayat versi",
+    "pastCurrent": "Versi saat ini",
+    "pastHint": "Buka versi tetap di tab baru dengan pengaturan terpisah atau unduh file HTML. Versi saat ini tidak berubah.",
+    "openPast": "Buka",
+    "savePast": "Unduh",
+    "pastAll": "Tampilkan semua versi",
+    "pastLoading": "Memuat…",
+    "pastEmpty": "Belum ada versi sebelumnya.",
+    "pastUnavailable": "Periksa koneksi internet dan buka kembali riwayat versi.",
+    "language": "Bahasa",
+    "auto": "Otomatis",
+    "help": "Bantuan",
+    "close": "Tutup",
+    "installApple": "Di Safari, ketuk Bagikan → Tambah ke Layar Utama → Tambah.",
+    "installAndroid": "Di Chrome, buka menu ⋮, pilih Instal atau Tambahkan ke layar utama, lalu ikuti petunjuknya.",
+    "download": "Unduh HTML untuk penggunaan offline",
+    "browserUpdates": "Browser memeriksa pembaruan setiap kali dibuka.",
+    "updates": "Untuk memperbarui aplikasi terinstal, pilih “Periksa dan instal pembaruan”. Versi baru berlaku saat aplikasi dibuka kembali.",
+    "downloadHelp": "Simpan versi saat ini sebagai HTML luring. Unduhan tidak memperbarui aplikasi terinstal. Unduh kembali setelah memperbarui aplikasi.",
+    "fixedVersion": "File HTML tidak diperbarui otomatis meskipun terhubung ke internet. Unduh lagi untuk mendapatkan versi yang lebih baru.",
+    "author": "TaiOne terdengar seperti Taiwan. Jika Anda menyukai alat-alat kecil ini, semoga Anda juga makin menyukai Taiwan.",
+    "feedback": "Laporkan masalah / saran / ide aplikasi",
+    "clear": "Hapus",
+    "checkUpdate": "Periksa dan instal pembaruan",
+    "checking": "Memeriksa…",
+    "latest": "Versi sudah terbaru.",
+    "updated": "Pembaruan akan diterapkan saat aplikasi dibuka kembali.",
+    "updateFailed": "Pembaruan gagal. Periksa koneksi dan coba lagi."
+  },
+  "vi": {
+    "name": "Tiếng Việt",
+    "pastTitle": "Lịch sử phiên bản",
+    "pastCurrent": "Phiên bản hiện tại",
+    "pastHint": "Mở phiên bản cố định trong thẻ mới với cài đặt riêng hoặc tải tệp HTML. Phiên bản hiện tại không thay đổi.",
+    "openPast": "Mở",
+    "savePast": "Tải xuống",
+    "pastAll": "Hiện tất cả phiên bản",
+    "pastLoading": "Đang tải…",
+    "pastEmpty": "Chưa có phiên bản cũ.",
+    "pastUnavailable": "Kiểm tra kết nối rồi mở lại lịch sử phiên bản.",
+    "language": "Ngôn ngữ",
+    "auto": "Tự động",
+    "help": "Hướng dẫn",
+    "close": "Đóng",
+    "installApple": "Trong Safari, chạm Chia sẻ → Thêm vào MH chính → Thêm.",
+    "installAndroid": "Trong Chrome, mở trình đơn ⋮, chọn Cài đặt hoặc Thêm vào màn hình chính rồi làm theo hướng dẫn.",
+    "download": "Tải tệp HTML dùng ngoại tuyến",
+    "browserUpdates": "Trình duyệt kiểm tra cập nhật mỗi khi mở.",
+    "updates": "Để cập nhật ứng dụng đã cài, chọn “Kiểm tra và cài đặt bản cập nhật”. Phiên bản mới có hiệu lực vào lần mở tiếp theo.",
+    "downloadHelp": "Lưu phiên bản hiện tại dưới dạng HTML ngoại tuyến. Việc tải xuống không cập nhật ứng dụng đã cài. Hãy tải lại tệp sau khi cập nhật.",
+    "fixedVersion": "Tệp HTML không tự cập nhật ngay cả khi có mạng. Hãy tải lại để dùng phiên bản mới hơn.",
+    "author": "TaiOne nghe gần giống Taiwan, tên tiếng Anh của Đài Loan. Nếu bạn thích những công cụ nhỏ này, hy vọng bạn cũng sẽ yêu Đài Loan thêm một chút.",
+    "feedback": "Báo lỗi / góp ý / đề xuất ứng dụng",
+    "clear": "Xóa",
+    "checkUpdate": "Kiểm tra và cài đặt bản cập nhật",
+    "checking": "Đang kiểm tra…",
+    "latest": "Bạn đang dùng phiên bản mới nhất.",
+    "updated": "Bản cập nhật sẽ có hiệu lực khi mở ứng dụng lần tới.",
+    "updateFailed": "Không thể cập nhật. Hãy kiểm tra kết nối và thử lại."
+  },
+  "th": {
+    "name": "ไทย",
+    "pastTitle": "ประวัติเวอร์ชัน",
+    "pastCurrent": "เวอร์ชันปัจจุบัน",
+    "pastHint": "เปิดเวอร์ชันเก่าที่ไม่อัปเดตอัตโนมัติในแท็บใหม่โดยแยกการตั้งค่า หรือดาวน์โหลดไฟล์ HTML เวอร์ชันปัจจุบันจะไม่เปลี่ยนแปลง",
+    "openPast": "เปิด",
+    "savePast": "ดาวน์โหลด",
+    "pastAll": "แสดงทุกเวอร์ชัน",
+    "pastLoading": "กำลังโหลด…",
+    "pastEmpty": "ไม่มีเวอร์ชันเก่าให้ใช้",
+    "pastUnavailable": "ตรวจสอบการเชื่อมต่อแล้วเปิดประวัติเวอร์ชันอีกครั้ง",
+    "language": "ภาษา",
+    "auto": "อัตโนมัติ",
+    "help": "วิธีใช้",
+    "close": "ปิด",
+    "installApple": "ใน Safari แตะแชร์ → เพิ่มไปยังหน้าจอโฮม → เพิ่ม",
+    "installAndroid": "ใน Chrome ให้เปิดเมนู ⋮ เลือกติดตั้งหรือเพิ่มลงในหน้าจอหลัก แล้วทำตามคำแนะนำ",
+    "download": "ดาวน์โหลด HTML สำหรับใช้ออฟไลน์",
+    "browserUpdates": "เบราว์เซอร์จะตรวจสอบการอัปเดตทุกครั้งที่เปิด",
+    "updates": "หากต้องการอัปเดตแอปที่ติดตั้ง ให้เลือก “ตรวจสอบและติดตั้งการอัปเดต” เวอร์ชันใหม่จะมีผลเมื่อเปิดครั้งถัดไป",
+    "downloadHelp": "บันทึกเวอร์ชันปัจจุบันเป็นไฟล์ HTML ออฟไลน์ การดาวน์โหลดจะไม่อัปเดตแอปที่ติดตั้ง โปรดดาวน์โหลดไฟล์อีกครั้งหลังอัปเดต",
+    "fixedVersion": "ไฟล์ HTML จะไม่อัปเดตอัตโนมัติแม้จะเชื่อมต่ออินเทอร์เน็ต หากต้องการเวอร์ชันใหม่ ให้ดาวน์โหลดอีกครั้ง",
+    "author": "TaiOne ออกเสียงคล้ายกับคำว่าไต้หวัน ถ้าคุณชอบเครื่องมือเล็ก ๆ เหล่านี้ ก็หวังว่าคุณจะชอบไต้หวันมากขึ้นอีกนิดด้วย",
+    "feedback": "แจ้งปัญหา / ข้อเสนอแนะ / ขอแอปใหม่",
+    "clear": "ล้าง",
+    "checkUpdate": "ตรวจสอบและติดตั้งการอัปเดต",
+    "checking": "กำลังตรวจสอบ…",
+    "latest": "คุณใช้เวอร์ชันล่าสุดแล้ว",
+    "updated": "เวอร์ชันใหม่จะมีผลเมื่อเปิดแอปครั้งถัดไป",
+    "updateFailed": "อัปเดตไม่สำเร็จ โปรดตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง"
+  }
+};
+
+const appMessages = {
+  "en": {
+    "title": "Talisman Maker",
+    "rebrush": "Redraw ink",
+    "restoreTalisman": "Restore talisman",
+    "burnAgain": "Burn again",
+    "catBanish": "Vent & Banish",
+    "catBless": "Peace & Bless",
+    "catLuck": "Good Luck",
+    "mainTextLabel": "Main wish",
+    "styleBtn": "Paper & Seal",
+    "done": "Done",
+    "dedicationLabel": "Dedication (optional)",
+    "dedicationPlaceholder": "e.g. For Alex",
+    "paperInkLabel": "Paper & Ink",
+    "palYellowRed": "Yellow · Cinnabar",
+    "palYellowInk": "Yellow · Ink",
+    "palRedGold": "Crimson · Gold",
+    "palRiceRed": "Xuan · Cinnabar",
+    "headerLabel": "Header",
+    "hdrSanqing": "Three Pure Ones",
+    "hdrChiling": "Decree (敕令)",
+    "hdrCloud": "Cloud Scroll",
+    "hdrNone": "Minimal",
+    "sealLabel": "Seal stamp",
+    "sealBanish": "退散 (Banish)",
+    "sealPeace": "平安 (Peace)",
+    "sealLuck": "大吉 (Great Luck)",
+    "sealActive": "生效 (Active)",
+    "sealNone": "None",
+    "burnAction": "Burn to activate",
+    "exportBtn": "Export",
+    "shareBtn": "Share image",
+    "exportTitle": "Export Talisman",
+    "exportHint": "All images are generated locally on your device. Nothing is uploaded.",
+    "expStandardTitle": "Paper Talisman PNG",
+    "expStandardDesc": "High-res traditional paper strip (720×1440)",
+    "expTransparentTitle": "Transparent Ink PNG",
+    "expTransparentDesc": "Calligraphy & seal without paper background",
+    "expWallpaperTitle": "9:16 Phone Wallpaper",
+    "expWallpaperDesc": "Centered on warm textured backdrop (1080×1920)",
+    "expA4Title": "A4 Printable Sheet",
+    "expA4Desc": "6 talismans per A4 page with trim guides",
+    "pPetty": "Banish Drama",
+    "pMercury": "No Retrograde",
+    "pBugs": "Banish Bugs",
+    "pOvertime": "No Overtime",
+    "pSurgery": "Safe Surgery",
+    "pTravel": "Safe Travels",
+    "pHealth": "Good Health",
+    "pAuspicious": "All Goes Well",
+    "pExam": "Ace the Exam",
+    "pWealth": "Prosperity",
+    "pOffwork": "Leave on Time",
+    "pAlly": "Helpful Allies",
+    "burnDoneSummary": "“{text}” has been burned and activated.",
+    "shareSummary": "“{text}” — crafted with Talisman Maker",
+    "savedToast": "PNG saved to device",
+    "sharedToast": "Talisman shared",
+    "shareFallbackToast": "PNG saved — ready to send to friends",
+    "errorFallback": "Something went wrong. Please reload if needed.",
+    "canvasAria": "Live talisman paper preview",
+    "guideCraft": "Pick a template or type your own words in {b}, then tune paper, ink, header, and seal.",
+    "guideCraftBold": "Main wish",
+    "guideBurn": "Tap {b} for a silent burning ritual. Your original text stays safe—restore it anytime.",
+    "guideBurnBold": "Burn to activate",
+    "guideShare": "Tap {b} to send the talisman PNG directly to friends, or open Export for wallpaper and A4 print.",
+    "guideShareBold": "Share image",
+    "culturalNote": "Created for folk aesthetics, playful venting, and heartfelt wishes. Not a religious ritual.",
+    "moreApps": "View other apps by TaiOne ↗"
+  },
+  "zh-TW": {
+    "title": "符籙產生器",
+    "rebrush": "換筆鋒",
+    "restoreTalisman": "還原此符",
+    "burnAgain": "再燒一次",
+    "catBanish": "發洩退散",
+    "catBless": "祈福平安",
+    "catLuck": "好運加持",
+    "mainTextLabel": "主祈願字",
+    "styleBtn": "紙墨與印章",
+    "done": "完成",
+    "dedicationLabel": "贈予落款（選填）",
+    "dedicationPlaceholder": "例：贈 小明、誠心祈願",
+    "paperInkLabel": "符紙與墨色",
+    "palYellowRed": "黃表紙・朱砂",
+    "palYellowInk": "黃表紙・松煙墨",
+    "palRedGold": "大紅紙・描金",
+    "palRiceRed": "古宣紙・朱砂",
+    "headerLabel": "符頭",
+    "hdrSanqing": "三清符頭",
+    "hdrChiling": "敕令",
+    "hdrCloud": "祥雲紋",
+    "hdrNone": "簡約無符頭",
+    "sealLabel": "朱砂印章",
+    "sealBanish": "退散",
+    "sealPeace": "平安",
+    "sealLuck": "大吉",
+    "sealActive": "生效",
+    "sealNone": "無印章",
+    "burnAction": "化符生效",
+    "exportBtn": "匯出",
+    "shareBtn": "分享符圖",
+    "exportTitle": "匯出成品",
+    "exportHint": "所有圖片均在本機離線生成，不會上傳任何內容。",
+    "expStandardTitle": "帶紙紋符紙 PNG",
+    "expStandardDesc": "高解析長條傳統符紙（720×1440）",
+    "expTransparentTitle": "透明底墨跡 PNG",
+    "expTransparentDesc": "僅保留筆鋒與印章，適合貼圖疊加",
+    "expWallpaperTitle": "9:16 手機桌布",
+    "expWallpaperDesc": "符紙置中於溫潤深色底紋（1080×1920）",
+    "expA4Title": "A4 列印裁切版",
+    "expA4Desc": "一頁排 6 張符紙並附裁切虛線",
+    "pPetty": "小人退散",
+    "pMercury": "水逆退散",
+    "pBugs": "Bug 退散",
+    "pOvertime": "加班退散",
+    "pSurgery": "開刀平安",
+    "pTravel": "出入平安",
+    "pHealth": "身體健康",
+    "pAuspicious": "諸事大吉",
+    "pExam": "考試順利",
+    "pWealth": "財源廣進",
+    "pOffwork": "準時下班",
+    "pAlly": "貴人相助",
+    "burnDoneSummary": "「{text}」已化・即刻生效",
+    "shareSummary": "「{text}」— 符籙產生器",
+    "savedToast": "已儲存 PNG 圖檔",
+    "sharedToast": "已分享符圖",
+    "shareFallbackToast": "已下載符圖 PNG，可直接傳給朋友",
+    "errorFallback": "發生未預期錯誤，需要時請重新整理。",
+    "canvasAria": "即時符紙預覽",
+    "guideCraft": "選擇情境範本或直接在{b}輸入想說的話，並自由切換符紙、墨色、符頭與印章。",
+    "guideCraftBold": "主祈願字",
+    "guideBurn": "點擊{b}即可觸發靜音化符燃燒儀式；原稿不會遺失，隨時可還原或再燒一次。",
+    "guideBurnBold": "化符生效",
+    "guideShare": "點擊{b}將高解析符紙傳給朋友，或點「匯出」取得透明底、9:16 桌布與 A4 列印版。",
+    "guideShareBold": "分享符圖",
+    "culturalNote": "本工具為民俗美學、情緒紓壓與親友祝福創作體驗，不具宗教儀式或實際法力效力。",
+    "moreApps": "查看 TaiOne 的其他應用程式 ↗"
+  },
+  "zh-CN": {
+    "title": "符箓生成器",
+    "rebrush": "换笔锋",
+    "restoreTalisman": "还原此符",
+    "burnAgain": "再烧一次",
+    "catBanish": "发泄退散",
+    "catBless": "祈福平安",
+    "catLuck": "好运加持",
+    "mainTextLabel": "主祈愿字",
+    "styleBtn": "纸墨与印章",
+    "done": "完成",
+    "dedicationLabel": "赠予落款（选填）",
+    "dedicationPlaceholder": "例：赠 小明、诚心祈愿",
+    "paperInkLabel": "符纸与墨色",
+    "palYellowRed": "黄表纸·朱砂",
+    "palYellowInk": "黄表纸·松烟墨",
+    "palRedGold": "大红纸·描金",
+    "palRiceRed": "古宣纸·朱砂",
+    "headerLabel": "符头",
+    "hdrSanqing": "三清符头",
+    "hdrChiling": "敕令",
+    "hdrCloud": "祥云纹",
+    "hdrNone": "简约无符头",
+    "sealLabel": "朱砂印章",
+    "sealBanish": "退散",
+    "sealPeace": "平安",
+    "sealLuck": "大吉",
+    "sealActive": "生效",
+    "sealNone": "无印章",
+    "burnAction": "化符生效",
+    "exportBtn": "导出",
+    "shareBtn": "分享符图",
+    "exportTitle": "导出成品",
+    "exportHint": "所有图片均在本地离线生成，不会上传任何内容。",
+    "expStandardTitle": "带纸纹符纸 PNG",
+    "expStandardDesc": "高分辨率长条传统符纸（720×1440）",
+    "expTransparentTitle": "透明底墨迹 PNG",
+    "expTransparentDesc": "仅保留笔锋与印章，适合贴图叠加",
+    "expWallpaperTitle": "9:16 手机壁纸",
+    "expWallpaperDesc": "符纸居中于温润深色底纹（1080×1920）",
+    "expA4Title": "A4 打印裁切版",
+    "expA4Desc": "一页排 6 张符纸并附裁切虚线",
+    "pPetty": "小人退散",
+    "pMercury": "水逆退散",
+    "pBugs": "Bug 退散",
+    "pOvertime": "加班退散",
+    "pSurgery": "手术平安",
+    "pTravel": "出入平安",
+    "pHealth": "身体健康",
+    "pAuspicious": "诸事大吉",
+    "pExam": "考试顺利",
+    "pWealth": "财源广进",
+    "pOffwork": "准时下班",
+    "pAlly": "贵人相助",
+    "burnDoneSummary": "“{text}”已化·即刻生效",
+    "shareSummary": "“{text}”— 符箓生成器",
+    "savedToast": "已保存 PNG 图片",
+    "sharedToast": "已分享符图",
+    "shareFallbackToast": "已下载符图 PNG，可直接发给朋友",
+    "errorFallback": "发生意外错误，需要时请刷新页面。",
+    "canvasAria": "实时符纸预览",
+    "guideCraft": "选择情景模板或直接在{b}输入想说的话，自由切换符纸、墨色、符头与印章。",
+    "guideCraftBold": "主祈愿字",
+    "guideBurn": "点击{b}触发静音化符燃烧仪式；原稿不会丢失，随时可还原或再烧一次。",
+    "guideBurnBold": "化符生效",
+    "guideShare": "点击{b}把高清符纸发给朋友，或点“导出”获取透明底、9:16 壁纸与 A4 打印版。",
+    "guideShareBold": "分享符图",
+    "culturalNote": "本工具为民俗美学、情绪解压与亲友祝福创作体验，不具宗教仪式或实际法力效力。",
+    "moreApps": "查看 TaiOne 的其他应用 ↗"
+  },
+  "ja": {
+    "title": "お札メーカー",
+    "rebrush": "筆致を変える",
+    "restoreTalisman": "お札を戻す",
+    "burnAgain": "もう一度焚く",
+    "catBanish": "厄払い・発散",
+    "catBless": "無病息災",
+    "catLuck": "開運祈願",
+    "mainTextLabel": "願いの言葉",
+    "styleBtn": "紙・印の設定",
+    "done": "完了",
+    "dedicationLabel": "添え書き（任意）",
+    "dedicationPlaceholder": "例：〇〇へ",
+    "paperInkLabel": "紙と墨色",
+    "palYellowRed": "黄紙・朱墨",
+    "palYellowInk": "黄紙・墨",
+    "palRedGold": "紅紙・金泥",
+    "palRiceRed": "和紙・朱墨",
+    "headerLabel": "頭紋",
+    "hdrSanqing": "三清",
+    "hdrChiling": "敕令",
+    "hdrCloud": "瑞雲",
+    "hdrNone": "なし",
+    "sealLabel": "朱印",
+    "sealBanish": "退散",
+    "sealPeace": "平安",
+    "sealLuck": "大吉",
+    "sealActive": "生效",
+    "sealNone": "なし",
+    "burnAction": "お焚き上げ",
+    "exportBtn": "保存",
+    "shareBtn": "画像を共有",
+    "exportTitle": "画像を書き出す",
+    "exportHint": "画像はすべて端末内でオフライン生成され、送信されません。",
+    "expStandardTitle": "和紙お札 PNG",
+    "expStandardDesc": "高解像度のお札画像（720×1440）",
+    "expTransparentTitle": "透過PNG（墨跡のみ）",
+    "expTransparentDesc": "背景なし・スタンプ用途に最適",
+    "expWallpaperTitle": "9:16 スマホ壁紙",
+    "expWallpaperDesc": "落ち着いた背景に中央配置（1080×1920）",
+    "expA4Title": "A4 印刷シート",
+    "expA4Desc": "切り取り線付き 6 枚配置",
+    "pPetty": "悪縁退散",
+    "pMercury": "不運退散",
+    "pBugs": "バグ退散",
+    "pOvertime": "残業退散",
+    "pSurgery": "手術成功",
+    "pTravel": "道中安全",
+    "pHealth": "無病息災",
+    "pAuspicious": "万事大吉",
+    "pExam": "合格祈願",
+    "pWealth": "金運上昇",
+    "pOffwork": "定時退社",
+    "pAlly": "良縁成就",
+    "burnDoneSummary": "「{text}」お焚き上げ完了・効力発動",
+    "shareSummary": "「{text}」— お札メーカー",
+    "savedToast": "PNG画像を保存しました",
+    "sharedToast": "共有しました",
+    "shareFallbackToast": "PNGを保存しました。友達に送れます",
+    "errorFallback": "エラーが発生しました。再読み込みしてください。",
+    "canvasAria": "お札のリアルタイムプレビュー",
+    "guideCraft": "テンプレートを選ぶか{b}に文字を入力し、紙・墨・印を調整します。",
+    "guideCraftBold": "願いの言葉",
+    "guideBurn": "{b}を押すと無音のお焚き上げ演出が始まります。元の内容はいつでも復元できます。",
+    "guideBurnBold": "お焚き上げ",
+    "guideShare": "{b}で友達へ画像を送信でき、「保存」から壁紙やA4印刷用も作成できます。",
+    "guideShareBold": "画像を共有",
+    "culturalNote": "伝統意匠を楽しむ創作・メッセージツールです。宗教的儀式ではありません。",
+    "moreApps": "TaiOne の他のアプリを見る ↗"
+  },
+  "ko": {
+    "title": "부적 만들기",
+    "rebrush": "필체 다시 쓰기",
+    "restoreTalisman": "부적 되돌리기",
+    "burnAgain": "다시 태우기",
+    "catBanish": "액막이·발산",
+    "catBless": "평안 기원",
+    "catLuck": "행운 기원",
+    "mainTextLabel": "기원 문구",
+    "styleBtn": "종이·도장",
+    "done": "완료",
+    "dedicationLabel": "받는 이/메모 (선택)",
+    "dedicationPlaceholder": "예: 민수에게",
+    "paperInkLabel": "종이와 먹색",
+    "palYellowRed": "황지·주사",
+    "palYellowInk": "황지·먹",
+    "palRedGold": "홍지·금빛",
+    "palRiceRed": "한지·주사",
+    "headerLabel": "부두",
+    "hdrSanqing": "삼청",
+    "hdrChiling": "칙령(敕令)",
+    "hdrCloud": "구름문양",
+    "hdrNone": "없음",
+    "sealLabel": "도장",
+    "sealBanish": "퇴산(退散)",
+    "sealPeace": "평안(平安)",
+    "sealLuck": "대길(大吉)",
+    "sealActive": "발효(生效)",
+    "sealNone": "없음",
+    "burnAction": "태워 발효",
+    "exportBtn": "저장",
+    "shareBtn": "이미지 공유",
+    "exportTitle": "부적 내보내기",
+    "exportHint": "모든 이미지는 기기에서 오프라인으로 생성되며 업로드되지 않습니다.",
+    "expStandardTitle": "전통 부적 PNG",
+    "expStandardDesc": "고해상도 종이 질감 부적 (720×1440)",
+    "expTransparentTitle": "투명 배경 PNG",
+    "expTransparentDesc": "종이 배경 없는 글씨와 도장",
+    "expWallpaperTitle": "9:16 폰 배경화면",
+    "expWallpaperDesc": "차분한 배경 중앙 배치 (1080×1920)",
+    "expA4Title": "A4 인쇄용 시트",
+    "expA4Desc": "재단선 포함 A4 6장 배치",
+    "pPetty": "소인 퇴산",
+    "pMercury": "악재 퇴산",
+    "pBugs": "버그 퇴산",
+    "pOvertime": "야근 퇴산",
+    "pSurgery": "수술 무사",
+    "pTravel": "안전 기원",
+    "pHealth": "건강 기원",
+    "pAuspicious": "만사형통",
+    "pExam": "시험 합격",
+    "pWealth": "재물 운",
+    "pOffwork": "칼퇴 기원",
+    "pAlly": "귀인 상봉",
+    "burnDoneSummary": "“{text}” 소각 완료·즉시 발효",
+    "shareSummary": "“{text}” — 부적 만들기",
+    "savedToast": "PNG 이미지 저장됨",
+    "sharedToast": "공유 완료",
+    "shareFallbackToast": "PNG가 저장되었습니다. 친구에게 바로 보내세요",
+    "errorFallback": "오류가 발생했습니다. 필요시 새로고침하세요.",
+    "canvasAria": "실시간 부적 미리보기",
+    "guideCraft": "템플릿을 고르거나 {b}에 원하는 문구를 입력하고 종이·먹·도장을 꾸며 보세요.",
+    "guideCraftBold": "기원 문구",
+    "guideBurn": "{b}를 누르면 무음 소각 연출이 실행됩니다. 원본은 사라지지 않고 언제든 복원됩니다.",
+    "guideBurnBold": "태워 발효",
+    "guideShare": "{b}로 친구에게 이미지를 보내거나 저장에서 배경화면·A4 인쇄본을 받으세요.",
+    "guideShareBold": "이미지 공유",
+    "culturalNote": "전통 미학과 유쾌한 응원·위트용 창작 도구이며 종교 의식이 아닙니다.",
+    "moreApps": "TaiOne의 다른 앱 보기 ↗"
+  },
+  "es": {
+    "title": "Creador de talismanes",
+    "rebrush": "Retrazar tinta",
+    "restoreTalisman": "Restaurar",
+    "burnAgain": "Quemar de nuevo",
+    "catBanish": "Desahogo",
+    "catBless": "Paz y salud",
+    "catLuck": "Buena suerte",
+    "mainTextLabel": "Deseo principal",
+    "styleBtn": "Papel y sello",
+    "done": "Listo",
+    "dedicationLabel": "Dedicatoria (opcional)",
+    "dedicationPlaceholder": "Ej.: Para Ana",
+    "paperInkLabel": "Papel y tinta",
+    "palYellowRed": "Amarillo · Cinabrio",
+    "palYellowInk": "Amarillo · Tinta",
+    "palRedGold": "Carmesí · Oro",
+    "palRiceRed": "Arroz · Cinabrio",
+    "headerLabel": "Encabezado",
+    "hdrSanqing": "Tres Puros",
+    "hdrChiling": "Decreto (敕令)",
+    "hdrCloud": "Nube",
+    "hdrNone": "Mínimo",
+    "sealLabel": "Sello",
+    "sealBanish": "退散 (Alejar)",
+    "sealPeace": "平安 (Paz)",
+    "sealLuck": "大吉 (Suerte)",
+    "sealActive": "生效 (Activo)",
+    "sealNone": "Ninguno",
+    "burnAction": "Quemar",
+    "exportBtn": "Exportar",
+    "shareBtn": "Compartir",
+    "exportTitle": "Exportar talismán",
+    "exportHint": "Todas las imágenes se crean localmente sin subir datos.",
+    "expStandardTitle": "PNG con papel",
+    "expStandardDesc": "Tira tradicional en alta resolución (720×1440)",
+    "expTransparentTitle": "PNG transparente",
+    "expTransparentDesc": "Caligrafía y sello sin fondo",
+    "expWallpaperTitle": "Fondo móvil 9:16",
+    "expWallpaperDesc": "Centrado sobre fondo cálido (1080×1920)",
+    "expA4Title": "Hoja imprimible A4",
+    "expA4Desc": "6 talismanes con guías de corte",
+    "pPetty": "Fuera envidias",
+    "pMercury": "Sin mala racha",
+    "pBugs": "Fuera bugs",
+    "pOvertime": "Sin horas extra",
+    "pSurgery": "Cirugía segura",
+    "pTravel": "Buen viaje",
+    "pHealth": "Buena salud",
+    "pAuspicious": "Todo saldrá bien",
+    "pExam": "Éxito en examen",
+    "pWealth": "Prosperidad",
+    "pOffwork": "Salir a tiempo",
+    "pAlly": "Buenos aliados",
+    "burnDoneSummary": "“{text}” quemado y activado.",
+    "shareSummary": "“{text}” — Creador de talismanes",
+    "savedToast": "PNG guardado",
+    "sharedToast": "Talismán compartido",
+    "shareFallbackToast": "PNG guardado para enviar a tus amigos",
+    "errorFallback": "Algo salió mal. Recarga si hace falta.",
+    "canvasAria": "Vista previa del talismán",
+    "guideCraft": "Elige una plantilla o escribe en {b} y personaliza papel, tinta y sello.",
+    "guideCraftBold": "Deseo principal",
+    "guideBurn": "Pulsa {b} para el ritual silencioso de quemado. Tu texto siempre se puede restaurar.",
+    "guideBurnBold": "Quemar",
+    "guideShare": "Pulsa {b} para enviar la imagen o usa Exportar para fondo 9:16 y hoja A4.",
+    "guideShareBold": "Compartir",
+    "culturalNote": "Herramienta creativa de estética folclórica y buenos deseos; no es un rito religioso.",
+    "moreApps": "Ver otras apps de TaiOne ↗"
+  },
+  "pt": {
+    "title": "Criador de talismãs",
+    "rebrush": "Refazer traço",
+    "restoreTalisman": "Restaurar",
+    "burnAgain": "Queimar de novo",
+    "catBanish": "Desabafo",
+    "catBless": "Paz e saúde",
+    "catLuck": "Boa sorte",
+    "mainTextLabel": "Desejo principal",
+    "styleBtn": "Papel e selo",
+    "done": "Concluir",
+    "dedicationLabel": "Dedicatória (opcional)",
+    "dedicationPlaceholder": "Ex.: Para Lucas",
+    "paperInkLabel": "Papel e tinta",
+    "palYellowRed": "Amarelo · Cinábrio",
+    "palYellowInk": "Amarelo · Nanquim",
+    "palRedGold": "Carmesim · Ouro",
+    "palRiceRed": "Arroz · Cinábrio",
+    "headerLabel": "Topo",
+    "hdrSanqing": "Três Puros",
+    "hdrChiling": "Decreto (敕令)",
+    "hdrCloud": "Nuvem",
+    "hdrNone": "Mínimo",
+    "sealLabel": "Selo",
+    "sealBanish": "退散 (Afastar)",
+    "sealPeace": "平安 (Paz)",
+    "sealLuck": "大吉 (Sorte)",
+    "sealActive": "生效 (Ativo)",
+    "sealNone": "Nenhum",
+    "burnAction": "Queimar",
+    "exportBtn": "Exportar",
+    "shareBtn": "Compartilhar",
+    "exportTitle": "Exportar talismã",
+    "exportHint": "Tudo é gerado offline no seu aparelho, sem envios.",
+    "expStandardTitle": "PNG com papel",
+    "expStandardDesc": "Talismã tradicional em alta resolução (720×1440)",
+    "expTransparentTitle": "PNG transparente",
+    "expTransparentDesc": "Caligrafia e selo sem fundo",
+    "expWallpaperTitle": "Papel de parede 9:16",
+    "expWallpaperDesc": "Centralizado em fundo escuro suave (1080×1920)",
+    "expA4Title": "Folha A4 para impressão",
+    "expA4Desc": "6 talismãs com linhas de corte",
+    "pPetty": "Xô inveja",
+    "pMercury": "Sem azar",
+    "pBugs": "Xô bugs",
+    "pOvertime": "Sem hora extra",
+    "pSurgery": "Cirurgia segura",
+    "pTravel": "Boa viagem",
+    "pHealth": "Muita saúde",
+    "pAuspicious": "Tudo dará certo",
+    "pExam": "Ir bem na prova",
+    "pWealth": "Prosperidade",
+    "pOffwork": "Sair no horário",
+    "pAlly": "Bons aliados",
+    "burnDoneSummary": "“{text}” queimado e ativado.",
+    "shareSummary": "“{text}” — Criador de talismãs",
+    "savedToast": "PNG salvo",
+    "sharedToast": "Talismã compartilhado",
+    "shareFallbackToast": "PNG salvo — pronto para enviar aos amigos",
+    "errorFallback": "Algo deu errado. Recarregue se precisar.",
+    "canvasAria": "Prévia do talismã",
+    "guideCraft": "Escolha um modelo ou digite em {b} e ajuste papel, tinta e selo.",
+    "guideCraftBold": "Desejo principal",
+    "guideBurn": "Toque em {b} para o ritual silencioso. Seu texto original continua salvo.",
+    "guideBurnBold": "Queimar",
+    "guideShare": "Toque em {b} para enviar a imagem ou abra Exportar para papel de parede e A4.",
+    "guideShareBold": "Compartilhar",
+    "culturalNote": "Ferramenta criativa de estética tradicional e bons votos; não é ritual religioso.",
+    "moreApps": "Ver outros apps de TaiOne ↗"
+  },
+  "fr": {
+    "title": "Créateur de talismans",
+    "rebrush": "Refaire l’encre",
+    "restoreTalisman": "Restaurer",
+    "burnAgain": "Brûler encore",
+    "catBanish": "Exorciser",
+    "catBless": "Paix & santé",
+    "catLuck": "Bonne chance",
+    "mainTextLabel": "Vœu principal",
+    "styleBtn": "Papier & sceau",
+    "done": "Terminé",
+    "dedicationLabel": "Dédicace (optionnel)",
+    "dedicationPlaceholder": "Ex. : Pour Camille",
+    "paperInkLabel": "Papier et encre",
+    "palYellowRed": "Jaune · Cinabre",
+    "palYellowInk": "Jaune · Encre",
+    "palRedGold": "Carmin · Or",
+    "palRiceRed": "Riz · Cinabre",
+    "headerLabel": "En-tête",
+    "hdrSanqing": "Trois Purs",
+    "hdrChiling": "Décret (敕令)",
+    "hdrCloud": "Nuage",
+    "hdrNone": "Minimal",
+    "sealLabel": "Sceau",
+    "sealBanish": "退散 (Chasser)",
+    "sealPeace": "平安 (Paix)",
+    "sealLuck": "大吉 (Chance)",
+    "sealActive": "生效 (Actif)",
+    "sealNone": "Aucun",
+    "burnAction": "Brûler",
+    "exportBtn": "Exporter",
+    "shareBtn": "Partager",
+    "exportTitle": "Exporter le talisman",
+    "exportHint": "Toutes les images sont générées localement sans envoi.",
+    "expStandardTitle": "PNG papier traditionnel",
+    "expStandardDesc": "Bande haute résolution (720×1440)",
+    "expTransparentTitle": "PNG transparent",
+    "expTransparentDesc": "Calligraphie et sceau sans fond",
+    "expWallpaperTitle": "Fond d’écran 9:16",
+    "expWallpaperDesc": "Centré sur fond texturé (1080×1920)",
+    "expA4Title": "Planche A4 à imprimer",
+    "expA4Desc": "6 talismans avec repères de coupe",
+    "pPetty": "Chasser les jaloux",
+    "pMercury": "Fin de poisse",
+    "pBugs": "Chasser les bugs",
+    "pOvertime": "Zéro heure sup",
+    "pSurgery": "Opération sereine",
+    "pTravel": "Bon voyage",
+    "pHealth": "Bonne santé",
+    "pAuspicious": "Tout ira bien",
+    "pExam": "Réussir l’examen",
+    "pWealth": "Prospérité",
+    "pOffwork": "Partir à l’heure",
+    "pAlly": "Bons alliés",
+    "burnDoneSummary": "« {text} » brûlé et activé.",
+    "shareSummary": "« {text} » — Créateur de talismans",
+    "savedToast": "PNG enregistré",
+    "sharedToast": "Talisman partagé",
+    "shareFallbackToast": "PNG enregistré — prêt à envoyer",
+    "errorFallback": "Une erreur est survenue. Rechargez la page.",
+    "canvasAria": "Aperçu du talisman",
+    "guideCraft": "Choisissez un modèle ou écrivez dans {b}, puis ajustez papier, encre et sceau.",
+    "guideCraftBold": "Vœu principal",
+    "guideBurn": "Touchez {b} pour un rituel silencieux. Votre texte reste intact et restaurable.",
+    "guideBurnBold": "Brûler",
+    "guideShare": "Touchez {b} pour envoyer l’image, ou Exporter pour fond 9:16 et feuille A4.",
+    "guideShareBold": "Partager",
+    "culturalNote": "Outil créatif d’esthétique traditionnelle et de vœux ; aucun caractère religieux.",
+    "moreApps": "Voir les autres apps de TaiOne ↗"
+  },
+  "de": {
+    "title": "Talisman-Generator",
+    "rebrush": "Tusche neu",
+    "restoreTalisman": "Wiederherstellen",
+    "burnAgain": "Erneut verbrennen",
+    "catBanish": "Frust bannen",
+    "catBless": "Schutz & Heil",
+    "catLuck": "Viel Glück",
+    "mainTextLabel": "Hauptwunsch",
+    "styleBtn": "Papier & Siegel",
+    "done": "Fertig",
+    "dedicationLabel": "Widmung (optional)",
+    "dedicationPlaceholder": "z. B. Für Lukas",
+    "paperInkLabel": "Papier & Tusche",
+    "palYellowRed": "Gelb · Zinnober",
+    "palYellowInk": "Gelb · Tusche",
+    "palRedGold": "Rot · Gold",
+    "palRiceRed": "Reis · Zinnober",
+    "headerLabel": "Kopfzeichen",
+    "hdrSanqing": "Drei Reine",
+    "hdrChiling": "Erlass (敕令)",
+    "hdrCloud": "Wolke",
+    "hdrNone": "Minimal",
+    "sealLabel": "Siegel",
+    "sealBanish": "退散 (Bannen)",
+    "sealPeace": "平安 (Frieden)",
+    "sealLuck": "大吉 (Glück)",
+    "sealActive": "生效 (Aktiv)",
+    "sealNone": "Keins",
+    "burnAction": "Verbrennen",
+    "exportBtn": "Export",
+    "shareBtn": "Teilen",
+    "exportTitle": "Talisman exportieren",
+    "exportHint": "Alle Bilder entstehen lokal offline auf deinem Gerät.",
+    "expStandardTitle": "Papier-Talisman PNG",
+    "expStandardDesc": "Hochauflösender Streifen (720×1440)",
+    "expTransparentTitle": "Transparentes PNG",
+    "expTransparentDesc": "Kalligrafie & Siegel ohne Hintergrund",
+    "expWallpaperTitle": "9:16 Handy-Hintergrund",
+    "expWallpaperDesc": "Zentriert auf warmem Grund (1080×1920)",
+    "expA4Title": "A4-Druckbogen",
+    "expA4Desc": "6 Talismane mit Schnittlinien",
+    "pPetty": "Neider fort",
+    "pMercury": "Pech fort",
+    "pBugs": "Bugs fort",
+    "pOvertime": "Keine Überstunden",
+    "pSurgery": "Gute OP",
+    "pTravel": "Gute Reise",
+    "pHealth": "Gesundheit",
+    "pAuspicious": "Alles Gute",
+    "pExam": "Prüfung schaffen",
+    "pWealth": "Wohlstand",
+    "pOffwork": "Pünktlich frei",
+    "pAlly": "Gute Helfer",
+    "burnDoneSummary": "„{text}“ verbrannt und aktiviert.",
+    "shareSummary": "„{text}“ — Talisman-Generator",
+    "savedToast": "PNG gespeichert",
+    "sharedToast": "Talisman geteilt",
+    "shareFallbackToast": "PNG gespeichert — bereit zum Versenden",
+    "errorFallback": "Etwas ging schief. Bei Bedarf neu laden.",
+    "canvasAria": "Live-Vorschau des Talismans",
+    "guideCraft": "Vorlage wählen oder unter {b} eigenen Text eingeben und Papier, Tusche & Siegel anpassen.",
+    "guideCraftBold": "Hauptwunsch",
+    "guideBurn": "Tippe auf {b} für ein lautloses Verbrennen. Der Text bleibt jederzeit wiederherstellbar.",
+    "guideBurnBold": "Verbrennen",
+    "guideShare": "Tippe auf {b} zum Senden oder auf Export für 9:16-Hintergrund und A4-Druck.",
+    "guideShareBold": "Teilen",
+    "culturalNote": "Kreatives Werkzeug für traditionelle Ästhetik und gute Wünsche, kein religiöses Ritual.",
+    "moreApps": "Weitere Apps von TaiOne ansehen ↗"
+  },
+  "it": {
+    "title": "Creatore di talismani",
+    "rebrush": "Rifare tratto",
+    "restoreTalisman": "Ripristina",
+    "burnAgain": "Brucia ancora",
+    "catBanish": "Sfogo",
+    "catBless": "Pace e salute",
+    "catLuck": "Buona fortuna",
+    "mainTextLabel": "Desiderio",
+    "styleBtn": "Carta e sigillo",
+    "done": "Fatto",
+    "dedicationLabel": "Dedica (opzionale)",
+    "dedicationPlaceholder": "Es.: Per Marco",
+    "paperInkLabel": "Carta e inchiostro",
+    "palYellowRed": "Giallo · Cinabro",
+    "palYellowInk": "Giallo · Inchiostro",
+    "palRedGold": "Rosso · Oro",
+    "palRiceRed": "Riso · Cinabro",
+    "headerLabel": "Intestazione",
+    "hdrSanqing": "Tre Puri",
+    "hdrChiling": "Decreto (敕令)",
+    "hdrCloud": "Nuvola",
+    "hdrNone": "Minimo",
+    "sealLabel": "Sigillo",
+    "sealBanish": "退散 (Scaccia)",
+    "sealPeace": "平安 (Pace)",
+    "sealLuck": "大吉 (Fortuna)",
+    "sealActive": "生效 (Attivo)",
+    "sealNone": "Nessuno",
+    "burnAction": "Brucia",
+    "exportBtn": "Esporta",
+    "shareBtn": "Condividi",
+    "exportTitle": "Esporta talismano",
+    "exportHint": "Immagini generate offline sul dispositivo, nessun caricamento.",
+    "expStandardTitle": "PNG su carta",
+    "expStandardDesc": "Striscia tradizionale alta ris. (720×1440)",
+    "expTransparentTitle": "PNG trasparente",
+    "expTransparentDesc": "Calligrafia e sigillo senza sfondo",
+    "expWallpaperTitle": "Sfondo 9:16",
+    "expWallpaperDesc": "Centrato su sfondo caldo (1080×1920)",
+    "expA4Title": "Foglio A4 stampabile",
+    "expA4Desc": "6 talismani con linee di taglio",
+    "pPetty": "Via malelingue",
+    "pMercury": "Via sfortuna",
+    "pBugs": "Via i bug",
+    "pOvertime": "Niente straordinari",
+    "pSurgery": "Intervento sereno",
+    "pTravel": "Buon viaggio",
+    "pHealth": "Buona salute",
+    "pAuspicious": "Tutto bene",
+    "pExam": "Esame superato",
+    "pWealth": "Prosperità",
+    "pOffwork": "Uscire in orario",
+    "pAlly": "Buoni alleati",
+    "burnDoneSummary": "“{text}” bruciato e attivato.",
+    "shareSummary": "“{text}” — Creatore di talismani",
+    "savedToast": "PNG salvato",
+    "sharedToast": "Talismano condiviso",
+    "shareFallbackToast": "PNG salvato — pronto da inviare",
+    "errorFallback": "Qualcosa è andato storto. Ricarica se serve.",
+    "canvasAria": "Anteprima del talismano",
+    "guideCraft": "Scegli un modello o scrivi in {b}, poi regola carta, inchiostro e sigillo.",
+    "guideCraftBold": "Desiderio",
+    "guideBurn": "Tocca {b} per il rito silenzioso. Il testo resta intatto e ripristinabile.",
+    "guideBurnBold": "Brucia",
+    "guideShare": "Tocca {b} per inviare l’immagine o Esporta per sfondo 9:16 e foglio A4.",
+    "guideShareBold": "Condividi",
+    "culturalNote": "Strumento creativo di estetica tradizionale e auguri; non è un rito religioso.",
+    "moreApps": "Vedi altre app di TaiOne ↗"
+  },
+  "ru": {
+    "title": "Генератор талисманов",
+    "rebrush": "Обновить тушь",
+    "restoreTalisman": "Вернуть талисман",
+    "burnAgain": "Сжечь снова",
+    "catBanish": "От негатива",
+    "catBless": "Мир и здоровье",
+    "catLuck": "На удачу",
+    "mainTextLabel": "Главное желание",
+    "styleBtn": "Бумага и печать",
+    "done": "Готово",
+    "dedicationLabel": "Подпись (необяз.)",
+    "dedicationPlaceholder": "Напр.: Для Анны",
+    "paperInkLabel": "Бумага и тушь",
+    "palYellowRed": "Жёлтый · Киноварь",
+    "palYellowInk": "Жёлтый · Тушь",
+    "palRedGold": "Алый · Золото",
+    "palRiceRed": "Рисовая · Киноварь",
+    "headerLabel": "Верх",
+    "hdrSanqing": "Три Чистых",
+    "hdrChiling": "Указ (敕令)",
+    "hdrCloud": "Облако",
+    "hdrNone": "Минимум",
+    "sealLabel": "Печать",
+    "sealBanish": "退散 (Прочь)",
+    "sealPeace": "平安 (Мир)",
+    "sealLuck": "大吉 (Удача)",
+    "sealActive": "生效 (В силе)",
+    "sealNone": "Нет",
+    "burnAction": "Сжечь",
+    "exportBtn": "Экспорт",
+    "shareBtn": "Поделиться",
+    "exportTitle": "Экспорт талисмана",
+    "exportHint": "Все изображения создаются локально без отправки в сеть.",
+    "expStandardTitle": "PNG на бумаге",
+    "expStandardDesc": "Традиционная полоса (720×1440)",
+    "expTransparentTitle": "Прозрачный PNG",
+    "expTransparentDesc": "Каллиграфия и печать без фона",
+    "expWallpaperTitle": "Обои 9:16",
+    "expWallpaperDesc": "По центру на тёплом фоне (1080×1920)",
+    "expA4Title": "Лист A4 для печати",
+    "expA4Desc": "6 талисманов с линиями реза",
+    "pPetty": "Прочь интриги",
+    "pMercury": "Прочь неудачи",
+    "pBugs": "Прочь баги",
+    "pOvertime": "Без переработок",
+    "pSurgery": "Удачной операции",
+    "pTravel": "Счастливого пути",
+    "pHealth": "Крепкого здоровья",
+    "pAuspicious": "Всего доброго",
+    "pExam": "Сдать экзамен",
+    "pWealth": "Достаток",
+    "pOffwork": "Уйти вовремя",
+    "pAlly": "Верные помощники",
+    "burnDoneSummary": "«{text}» сожжён и активирован.",
+    "shareSummary": "«{text}» — Генератор талисманов",
+    "savedToast": "PNG сохранён",
+    "sharedToast": "Отправлено",
+    "shareFallbackToast": "PNG сохранён — можно отправить друзьям",
+    "errorFallback": "Произошла ошибка. Обновите страницу.",
+    "canvasAria": "Предпросмотр талисмана",
+    "guideCraft": "Выберите шаблон или введите текст в {b}, затем настройте бумагу, тушь и печать.",
+    "guideCraftBold": "Главное желание",
+    "guideBurn": "Нажмите {b} для тихого ритуала сожжения. Текст всегда можно вернуть.",
+    "guideBurnBold": "Сжечь",
+    "guideShare": "Нажмите {b}, чтобы отправить картинку, или Экспорт для обоев 9:16 и A4.",
+    "guideShareBold": "Поделиться",
+    "culturalNote": "Творческий инструмент в народной эстетике для шуток и добрых пожеланий, не религиозный обряд.",
+    "moreApps": "Другие приложения TaiOne ↗"
+  },
+  "tr": {
+    "title": "Tılsım Oluşturucu",
+    "rebrush": "Fırçayı yenile",
+    "restoreTalisman": "Geri yükle",
+    "burnAgain": "Tekrar yak",
+    "catBanish": "İç dökme",
+    "catBless": "Huzur ve sağlık",
+    "catLuck": "İyi şans",
+    "mainTextLabel": "Ana dilek",
+    "styleBtn": "Kâğıt ve mühür",
+    "done": "Tamam",
+    "dedicationLabel": "İthaf (isteğe bağlı)",
+    "dedicationPlaceholder": "Örn. Deniz için",
+    "paperInkLabel": "Kâğıt ve mürekkep",
+    "palYellowRed": "Sarı · Zinober",
+    "palYellowInk": "Sarı · Mürekkep",
+    "palRedGold": "Kızıl · Altın",
+    "palRiceRed": "Pirinç · Zinober",
+    "headerLabel": "Üst motif",
+    "hdrSanqing": "Üç Saf",
+    "hdrChiling": "Ferman (敕令)",
+    "hdrCloud": "Bulut",
+    "hdrNone": "Sade",
+    "sealLabel": "Mühür",
+    "sealBanish": "退散 (Uzaklaş)",
+    "sealPeace": "平安 (Huzur)",
+    "sealLuck": "大吉 (Şans)",
+    "sealActive": "生效 (Etkin)",
+    "sealNone": "Yok",
+    "burnAction": "Yak ve etkinleştir",
+    "exportBtn": "Dışa aktar",
+    "shareBtn": "Paylaş",
+    "exportTitle": "Tılsımı dışa aktar",
+    "exportHint": "Tüm görseller cihazda çevrimdışı üretilir, yükleme yapılmaz.",
+    "expStandardTitle": "Kâğıt Tılsım PNG",
+    "expStandardDesc": "Yüksek çözünürlüklü şerit (720×1440)",
+    "expTransparentTitle": "Şeffaf PNG",
+    "expTransparentDesc": "Arka plansız yazı ve mühür",
+    "expWallpaperTitle": "9:16 Duvar Kâğıdı",
+    "expWallpaperDesc": "Sıcak dokulu zemin üzerinde (1080×1920)",
+    "expA4Title": "A4 Baskı Sayfası",
+    "expA4Desc": "Kesim çizgili 6 tılsım",
+    "pPetty": "Kem göz uzak",
+    "pMercury": "Şanssızlık uzak",
+    "pBugs": "Hatalar uzak",
+    "pOvertime": "Mesai uzak",
+    "pSurgery": "Şifalı ameliyat",
+    "pTravel": "Hayırlı yolculuk",
+    "pHealth": "Sağlık afiyet",
+    "pAuspicious": "Her şey yolunda",
+    "pExam": "Sınav başarısı",
+    "pWealth": "Bereket",
+    "pOffwork": "Vaktinde çıkış",
+    "pAlly": "İyi dostlar",
+    "burnDoneSummary": "“{text}” yakıldı ve etkinleşti.",
+    "shareSummary": "“{text}” — Tılsım Oluşturucu",
+    "savedToast": "PNG kaydedildi",
+    "sharedToast": "Paylaşıldı",
+    "shareFallbackToast": "PNG kaydedildi — arkadaşlara göndermeye hazır",
+    "errorFallback": "Bir hata oluştu. Gerekirse yenileyin.",
+    "canvasAria": "Canlı tılsım önizlemesi",
+    "guideCraft": "Şablon seçin veya {b} alanına yazın; kâğıt, mürekkep ve mührü seçin.",
+    "guideCraftBold": "Ana dilek",
+    "guideBurn": "Sessiz yakma ritüeli için {b} düğmesine dokunun. Metniniz silinmez.",
+    "guideBurnBold": "Yak ve etkinleştir",
+    "guideShare": "Görseli göndermek için {b} düğmesini, duvar kâğıdı veya A4 için Dışa aktar’ı kullanın.",
+    "guideShareBold": "Paylaş",
+    "culturalNote": "Geleneksel estetik ve iyi dilekler için yaratıcı bir araçtır; dinî bir ritüel değildir.",
+    "moreApps": "TaiOne’ın diğer uygulamaları ↗"
+  },
+  "ar": {
+    "title": "صانع التمائم",
+    "rebrush": "تحديث الحبر",
+    "restoreTalisman": "استعادة التميمة",
+    "burnAgain": "حرق مرة أخرى",
+    "catBanish": "تنفيس وإبعاد",
+    "catBless": "سلامة وبركة",
+    "catLuck": "حظ سعيد",
+    "mainTextLabel": "الأمنية الرئيسية",
+    "styleBtn": "الورق والختم",
+    "done": "تم",
+    "dedicationLabel": "إهداء (اختياري)",
+    "dedicationPlaceholder": "مثال: إلى سامي",
+    "paperInkLabel": "الورق والحبر",
+    "palYellowRed": "أصفر · قرمزي",
+    "palYellowInk": "أصفر · حبر أسود",
+    "palRedGold": "أحمر · ذهبي",
+    "palRiceRed": "ورق أرز · قرمزي",
+    "headerLabel": "الترويسة",
+    "hdrSanqing": "الخطوط الثلاثة",
+    "hdrChiling": "مرسوم (敕令)",
+    "hdrCloud": "سحابة",
+    "hdrNone": "بسيط",
+    "sealLabel": "الختم",
+    "sealBanish": "退散 (إبعاد)",
+    "sealPeace": "平安 (سلامة)",
+    "sealLuck": "大吉 (حظ)",
+    "sealActive": "生效 (مفعّل)",
+    "sealNone": "بدون",
+    "burnAction": "حرق للتفعيل",
+    "exportBtn": "تصدير",
+    "shareBtn": "مشاركة الصورة",
+    "exportTitle": "تصدير التميمة",
+    "exportHint": "تُنشأ جميع الصور محلياً دون رفع أي بيانات.",
+    "expStandardTitle": "صورة PNG بالورق",
+    "expStandardDesc": "شريط تقليدي عالي الدقة (720×1440)",
+    "expTransparentTitle": "PNG بخلفية شفافة",
+    "expTransparentDesc": "الخط والختم دون خلفية",
+    "expWallpaperTitle": "خلفية هاتف 9:16",
+    "expWallpaperDesc": "في المنتصف على خلفية دافئة (1080×1920)",
+    "expA4Title": "صفحة طباعة A4",
+    "expA4Desc": "6 تمائم مع خطوط قص",
+    "pPetty": "إبعاد الحاسدين",
+    "pMercury": "إبعاد النحس",
+    "pBugs": "إبعاد الأخطاء",
+    "pOvertime": "بلا عمل إضافي",
+    "pSurgery": "عملية آمنة",
+    "pTravel": "سفر آمن",
+    "pHealth": "صحة وعافية",
+    "pAuspicious": "تيسير الأمور",
+    "pExam": "نجاح الامتحان",
+    "pWealth": "رزق ووفرة",
+    "pOffwork": "انصراف بالموعد",
+    "pAlly": "رفقة طيبة",
+    "burnDoneSummary": "تم حرق «{text}» وتفعيله.",
+    "shareSummary": "«{text}» — صانع التمائم",
+    "savedToast": "تم حفظ صورة PNG",
+    "sharedToast": "تمت المشاركة",
+    "shareFallbackToast": "تم حفظ PNG — جاهز للإرسال للأصدقاء",
+    "errorFallback": "حدث خطأ غير متوقع. أعد التحميل عند الحاجة.",
+    "canvasAria": "معاينة التميمة",
+    "guideCraft": "اختر قالباً أو اكتب في {b}، ثم عدّل الورق والحبر والختم.",
+    "guideCraftBold": "الأمنية الرئيسية",
+    "guideBurn": "اضغط {b} لتأثير الحرق الصامت. يبقى نصك محفوظاً ويمكن استعادته.",
+    "guideBurnBold": "حرق للتفعيل",
+    "guideShare": "اضغط {b} لإرسال الصورة أو تصدير لخلفية 9:16 وطباعة A4.",
+    "guideShareBold": "مشاركة الصورة",
+    "culturalNote": "أداة إبداعية للجماليات الشعبية والأمنيات الودية، وليست طقساً دينياً.",
+    "moreApps": "عرض تطبيقات TaiOne الأخرى ↗"
+  },
+  "hi": {
+    "title": "तावीज़ निर्माता",
+    "rebrush": "स्याही बदलें",
+    "restoreTalisman": "वापस लाएँ",
+    "burnAgain": "फिर जलाएँ",
+    "catBanish": "नकारात्मकता हटाएँ",
+    "catBless": "शांति और स्वास्थ्य",
+    "catLuck": "शुभकामना",
+    "mainTextLabel": "मुख्य कामना",
+    "styleBtn": "कागज़ और मुहर",
+    "done": "पूर्ण",
+    "dedicationLabel": "संदेश (वैकल्पिक)",
+    "dedicationPlaceholder": "जैसे: दोस्त के लिए",
+    "paperInkLabel": "कागज़ और स्याही",
+    "palYellowRed": "पीला · सिंदूरी",
+    "palYellowInk": "पीला · काली स्याही",
+    "palRedGold": "लाल · सुनहरा",
+    "palRiceRed": "हस्तनिर्मित · सिंदूरी",
+    "headerLabel": "शीर्ष चिह्न",
+    "hdrSanqing": "तीन रेखाएँ",
+    "hdrChiling": "आदेश (敕令)",
+    "hdrCloud": "मेघ चिह्न",
+    "hdrNone": "सरल",
+    "sealLabel": "मुहर",
+    "sealBanish": "退散 (दूर हो)",
+    "sealPeace": "平安 (शांति)",
+    "sealLuck": "大吉 (शुभ)",
+    "sealActive": "生效 (सक्रिय)",
+    "sealNone": "कोई नहीं",
+    "burnAction": "जलाकर सक्रिय करें",
+    "exportBtn": "निर्यात",
+    "shareBtn": "चित्र साझा करें",
+    "exportTitle": "तावीज़ निर्यात करें",
+    "exportHint": "सभी चित्र आपके डिवाइस पर ऑफ़लाइन बनते हैं, कुछ अपलोड नहीं होता।",
+    "expStandardTitle": "कागज़ तावीज़ PNG",
+    "expStandardDesc": "उच्च गुणवत्ता पट्टी (720×1440)",
+    "expTransparentTitle": "पारदर्शी PNG",
+    "expTransparentDesc": "बिना पृष्ठभूमि के लेखन और मुहर",
+    "expWallpaperTitle": "9:16 फ़ोन वॉलपेपर",
+    "expWallpaperDesc": "गर्म पृष्ठभूमि पर केंद्रित (1080×1920)",
+    "expA4Title": "A4 प्रिंट शीट",
+    "expA4Desc": "कटिंग लाइन सहित 6 तावीज़",
+    "pPetty": "बुरी नज़र दूर",
+    "pMercury": "अशुभ दूर",
+    "pBugs": "बग्स दूर",
+    "pOvertime": "ओवरटाइम दूर",
+    "pSurgery": "सफल सर्जरी",
+    "pTravel": "सुखद यात्रा",
+    "pHealth": "उत्तम स्वास्थ्य",
+    "pAuspicious": "सब मंगल हो",
+    "pExam": "परीक्षा में सफलता",
+    "pWealth": "समृद्धि",
+    "pOffwork": "समय पर छुट्टी",
+    "pAlly": "अच्छे सहयोगी",
+    "burnDoneSummary": "“{text}” जलाकर सक्रिय किया गया।",
+    "shareSummary": "“{text}” — तावीज़ निर्माता",
+    "savedToast": "PNG सहेजा गया",
+    "sharedToast": "साझा किया गया",
+    "shareFallbackToast": "PNG सहेजा गया — दोस्तों को भेजने के लिए तैयार",
+    "errorFallback": "कोई त्रुटि हुई। आवश्यकता होने पर रीलोड करें।",
+    "canvasAria": "तावीज़ पूर्वावलोकन",
+    "guideCraft": "टेम्पलेट चुनें या {b} में लिखें, फिर कागज़, स्याही और मुहर चुनें।",
+    "guideCraftBold": "मुख्य कामना",
+    "guideBurn": "शांत दहन प्रभाव के लिए {b} दबाएँ। आपका मूल पाठ सुरक्षित रहता है।",
+    "guideBurnBold": "जलाकर सक्रिय करें",
+    "guideShare": "चित्र भेजने के लिए {b} दबाएँ या वॉलपेपर और A4 के लिए निर्यात खोलें।",
+    "guideShareBold": "चित्र साझा करें",
+    "culturalNote": "लोक कला और शुभकामनाओं के लिए रचनात्मक उपकरण; यह कोई धार्मिक अनुष्ठान नहीं है।",
+    "moreApps": "TaiOne के अन्य ऐप देखें ↗"
+  },
+  "bn": {
+    "title": "তাবিজ নির্মাতা",
+    "rebrush": "কালি বদলান",
+    "restoreTalisman": "ফিরিয়ে আনুন",
+    "burnAgain": "আবার পোড়ান",
+    "catBanish": "অশুভ দূর",
+    "catBless": "শান্তি ও সুস্থতা",
+    "catLuck": "শুভকামনা",
+    "mainTextLabel": "মূল কামনা",
+    "styleBtn": "কাগজ ও সিল",
+    "done": "সম্পন্ন",
+    "dedicationLabel": "উৎসর্গ (ঐচ্ছিক)",
+    "dedicationPlaceholder": "যেমন: বন্ধুর জন্য",
+    "paperInkLabel": "কাগজ ও কালি",
+    "palYellowRed": "হলুদ · সিঁদুর",
+    "palYellowInk": "হলুদ · কালো কালি",
+    "palRedGold": "লাল · সোনালি",
+    "palRiceRed": "হাতে তৈরি · সিঁদুর",
+    "headerLabel": "শীর্ষ চিহ্ন",
+    "hdrSanqing": "তিন রেখা",
+    "hdrChiling": "আদেশ (敕令)",
+    "hdrCloud": "মেঘ চিহ্ন",
+    "hdrNone": "সাধারণ",
+    "sealLabel": "সিলমোহর",
+    "sealBanish": "退散 (দূর হোক)",
+    "sealPeace": "平安 (শান্তি)",
+    "sealLuck": "大吉 (শুভ)",
+    "sealActive": "生效 (সক্রিয়)",
+    "sealNone": "নেই",
+    "burnAction": "পুড়িয়ে সক্রিয় করুন",
+    "exportBtn": "রপ্তানি",
+    "shareBtn": "ছবি শেয়ার",
+    "exportTitle": "তাবিজ রপ্তানি",
+    "exportHint": "সব ছবি আপনার ডিভাইসে অফলাইনে তৈরি হয়, কিছুই আপলোড হয় না।",
+    "expStandardTitle": "কাগজের তাবিজ PNG",
+    "expStandardDesc": "উচ্চ রেজোলিউশন (720×1440)",
+    "expTransparentTitle": "স্বচ্ছ PNG",
+    "expTransparentDesc": "পটভূমি ছাড়া লেখা ও সিল",
+    "expWallpaperTitle": "9:16 ফোন ওয়ালপেপার",
+    "expWallpaperDesc": "উষ্ণ পটভূমির মাঝখানে (1080×1920)",
+    "expA4Title": "A4 প্রিন্ট শিট",
+    "expA4Desc": "কাটিং লাইনসহ ৬টি তাবিজ",
+    "pPetty": "কুনজর দূর",
+    "pMercury": "দুর্ভাগ্য দূর",
+    "pBugs": "বাগ দূর",
+    "pOvertime": "ওভারটাইম দূর",
+    "pSurgery": "নিরাপদ অস্ত্রোপচার",
+    "pTravel": "নিরাপদ যাত্রা",
+    "pHealth": "সুস্থ জীবন",
+    "pAuspicious": "সব মঙ্গল হোক",
+    "pExam": "পরীক্ষায় সাফল্য",
+    "pWealth": "সমৃদ্ধি",
+    "pOffwork": "সময়মতো ছুটি",
+    "pAlly": "ভালো সঙ্গী",
+    "burnDoneSummary": "“{text}” পুড়িয়ে সক্রিয় করা হয়েছে।",
+    "shareSummary": "“{text}” — তাবিজ নির্মাতা",
+    "savedToast": "PNG সংরক্ষিত হয়েছে",
+    "sharedToast": "শেয়ার করা হয়েছে",
+    "shareFallbackToast": "PNG সংরক্ষিত — বন্ধুদের পাঠাতে প্রস্তুত",
+    "errorFallback": "একটি ত্রুটি হয়েছে। প্রয়োজনে রিলোড করুন।",
+    "canvasAria": "তাবিজের প্রিভিউ",
+    "guideCraft": "টেমপ্লেট বেছে নিন বা {b}-এ লিখুন, তারপর কাগজ, কালি ও সিল ঠিক করুন।",
+    "guideCraftBold": "মূল কামনা",
+    "guideBurn": "নীরব পোড়ানোর জন্য {b} চাপুন। আপনার মূল লেখা নিরাপদ থাকে।",
+    "guideBurnBold": "পুড়িয়ে সক্রিয় করুন",
+    "guideShare": "বন্ধুদের পাঠাতে {b} চাপুন বা ওয়ালপেপার ও A4-এর জন্য রপ্তানি খুলুন।",
+    "guideShareBold": "ছবি শেয়ার",
+    "culturalNote": "লোকশিল্প ও শুভকামনার জন্য সৃজনশীল টুল; এটি কোনো ধর্মীয় আচার নয়।",
+    "moreApps": "TaiOne-এর অন্যান্য অ্যাপ দেখুন ↗"
+  },
+  "id": {
+    "title": "Pembuat Jimat",
+    "rebrush": "Ulang tinta",
+    "restoreTalisman": "Pulihkan jimat",
+    "burnAgain": "Bakar lagi",
+    "catBanish": "Buang sial",
+    "catBless": "Damai & sehat",
+    "catLuck": "Keberuntungan",
+    "mainTextLabel": "Harapan utama",
+    "styleBtn": "Kertas & cap",
+    "done": "Selesai",
+    "dedicationLabel": "Catatan (opsional)",
+    "dedicationPlaceholder": "Mis. Untuk Budi",
+    "paperInkLabel": "Kertas & tinta",
+    "palYellowRed": "Kuning · Merah",
+    "palYellowInk": "Kuning · Hitam",
+    "palRedGold": "Merah · Emas",
+    "palRiceRed": "Kertas Xuan · Merah",
+    "headerLabel": "Kepala jimat",
+    "hdrSanqing": "Tiga Garis",
+    "hdrChiling": "Titah (敕令)",
+    "hdrCloud": "Awan",
+    "hdrNone": "Minimal",
+    "sealLabel": "Cap stempel",
+    "sealBanish": "退散 (Usir)",
+    "sealPeace": "平安 (Damai)",
+    "sealLuck": "大吉 (Hoki)",
+    "sealActive": "生效 (Aktif)",
+    "sealNone": "Tanpa cap",
+    "burnAction": "Bakar aktifkan",
+    "exportBtn": "Ekspor",
+    "shareBtn": "Bagikan",
+    "exportTitle": "Ekspor Jimat",
+    "exportHint": "Semua gambar dibuat offline di perangkat Anda, tanpa unggah.",
+    "expStandardTitle": "PNG Kertas Jimat",
+    "expStandardDesc": "Strip tradisional resolusi tinggi (720×1440)",
+    "expTransparentTitle": "PNG Transparan",
+    "expTransparentDesc": "Kaligrafi & cap tanpa latar kertas",
+    "expWallpaperTitle": "Wallpaper HP 9:16",
+    "expWallpaperDesc": "Tengah di latar hangat (1080×1920)",
+    "expA4Title": "Lembar Cetak A4",
+    "expA4Desc": "6 jimat dengan garis potong",
+    "pPetty": "Jauhkan iri",
+    "pMercury": "Buang apes",
+    "pBugs": "Usir bug",
+    "pOvertime": "Bebas lembur",
+    "pSurgery": "Operasi lancar",
+    "pTravel": "Selamat jalan",
+    "pHealth": "Sehat selalu",
+    "pAuspicious": "Serba lancar",
+    "pExam": "Lulus ujian",
+    "pWealth": "Rezeki lancar",
+    "pOffwork": "Pulang tepat",
+    "pAlly": "Banyak penolong",
+    "burnDoneSummary": "“{text}” telah dibakar dan aktif.",
+    "shareSummary": "“{text}” — Pembuat Jimat",
+    "savedToast": "PNG tersimpan",
+    "sharedToast": "Berhasil dibagikan",
+    "shareFallbackToast": "PNG tersimpan — siap dikirim ke teman",
+    "errorFallback": "Terjadi kesalahan. Muat ulang bila perlu.",
+    "canvasAria": "Pratinjau jimat langsung",
+    "guideCraft": "Pilih templat atau ketik di {b}, lalu atur kertas, tinta, dan cap.",
+    "guideCraftBold": "Harapan utama",
+    "guideBurn": "Ketuk {b} untuk ritual bakar senyap. Teks asli tetap aman dan bisa dipulihkan.",
+    "guideBurnBold": "Bakar aktifkan",
+    "guideShare": "Ketuk {b} untuk mengirim gambar atau buka Ekspor untuk wallpaper & A4.",
+    "guideShareBold": "Bagikan",
+    "culturalNote": "Alat kreatif bergaya tradisional untuk hiburan dan doa baik; bukan ritual keagamaan.",
+    "moreApps": "Lihat aplikasi lain dari TaiOne ↗"
+  },
+  "vi": {
+    "title": "Tạo Bùa Hộ Mệnh",
+    "rebrush": "Đổi nét bút",
+    "restoreTalisman": "Khôi phục bùa",
+    "burnAgain": "Đốt lại",
+    "catBanish": "Xả xui",
+    "catBless": "Bình an",
+    "catLuck": "May mắn",
+    "mainTextLabel": "Lời chúc chính",
+    "styleBtn": "Giấy & ấn",
+    "done": "Xong",
+    "dedicationLabel": "Lời đề tặng (tuỳ chọn)",
+    "dedicationPlaceholder": "VD: Tặng Minh",
+    "paperInkLabel": "Giấy và mực",
+    "palYellowRed": "Vàng · Chu sa",
+    "palYellowInk": "Vàng · Mực tàu",
+    "palRedGold": "Đỏ · Nhũ vàng",
+    "palRiceRed": "Giấy tuyên · Chu sa",
+    "headerLabel": "Đầu bùa",
+    "hdrSanqing": "Tam Thanh",
+    "hdrChiling": "Sắc lệnh (敕令)",
+    "hdrCloud": "Mây lành",
+    "hdrNone": "Tối giản",
+    "sealLabel": "Con dấu",
+    "sealBanish": "退散 (Xua tan)",
+    "sealPeace": "平安 (Bình an)",
+    "sealLuck": "大吉 (Đại cát)",
+    "sealActive": "生效 (Hiệu lực)",
+    "sealNone": "Không",
+    "burnAction": "Hoá bùa",
+    "exportBtn": "Xuất ảnh",
+    "shareBtn": "Chia sẻ",
+    "exportTitle": "Xuất hình lá bùa",
+    "exportHint": "Mọi hình ảnh được tạo ngoại tuyến trên máy, không tải lên.",
+    "expStandardTitle": "PNG nền giấy",
+    "expStandardDesc": "Dải bùa truyền thống sắc nét (720×1440)",
+    "expTransparentTitle": "PNG nền trong suốt",
+    "expTransparentDesc": "Chỉ giữ nét mực và con dấu",
+    "expWallpaperTitle": "Hình nền điện thoại 9:16",
+    "expWallpaperDesc": "Căn giữa trên nền ấm (1080×1920)",
+    "expA4Title": "Trang in A4",
+    "expA4Desc": "6 lá bùa kèm đường cắt",
+    "pPetty": "Tiểu nhân tránh xa",
+    "pMercury": "Xua vận xui",
+    "pBugs": "Diệt sạch bug",
+    "pOvertime": "Không tăng ca",
+    "pSurgery": "Phẫu thuật bình an",
+    "pTravel": "Thượng lộ bình an",
+    "pHealth": "Dồi dào sức khoẻ",
+    "pAuspicious": "Vạn sự như ý",
+    "pExam": "Thi cử đỗ đạt",
+    "pWealth": "Tài lộc dồi dào",
+    "pOffwork": "Tan làm đúng giờ",
+    "pAlly": "Quý nhân phù trợ",
+    "burnDoneSummary": "“{text}” đã hoá và có hiệu lực.",
+    "shareSummary": "“{text}” — Tạo Bùa Hộ Mệnh",
+    "savedToast": "Đã lưu ảnh PNG",
+    "sharedToast": "Đã chia sẻ",
+    "shareFallbackToast": "Đã tải ảnh PNG — sẵn sàng gửi bạn bè",
+    "errorFallback": "Đã xảy ra lỗi. Vui lòng tải lại nếu cần.",
+    "canvasAria": "Xem trước lá bùa",
+    "guideCraft": "Chọn mẫu hoặc nhập vào {b}, rồi chỉnh giấy, mực, đầu bùa và con dấu.",
+    "guideCraftBold": "Lời chúc chính",
+    "guideBurn": "Chạm {b} để thực hiện hiệu ứng hoá bùa yên lặng. Nội dung gốc luôn khôi phục được.",
+    "guideBurnBold": "Hoá bùa",
+    "guideShare": "Chạm {b} để gửi cho bạn bè hoặc mở Xuất ảnh để lấy hình nền 9:16 và bản in A4.",
+    "guideShareBold": "Chia sẻ",
+    "culturalNote": "Công cụ sáng tạo mang thẩm mỹ dân gian để thư giãn và gửi lời chúc, không phải nghi lễ tôn giáo.",
+    "moreApps": "Xem ứng dụng khác của TaiOne ↗"
+  },
+  "th": {
+    "title": "เครื่องสร้างยันต์",
+    "rebrush": "เปลี่ยนฝีแปรง",
+    "restoreTalisman": "คืนค่ายันต์",
+    "burnAgain": "เผาอีกครั้ง",
+    "catBanish": "ปัดเป่า",
+    "catBless": "ปลอดภัย・อวยพร",
+    "catLuck": "เสริมดวง",
+    "mainTextLabel": "ข้อความหลัก",
+    "styleBtn": "กระดาษและตรา",
+    "done": "เสร็จสิ้น",
+    "dedicationLabel": "คำลงท้าย (ไม่บังคับ)",
+    "dedicationPlaceholder": "เช่น มอบให้เพื่อน",
+    "paperInkLabel": "กระดาษและหมึก",
+    "palYellowRed": "เหลือง・ชาด",
+    "palYellowInk": "เหลือง・หมึกดำ",
+    "palRedGold": "แดง・ทอง",
+    "palRiceRed": "กระดาษสา・ชาด",
+    "headerLabel": "หัวยันต์",
+    "hdrSanqing": "สามเส้น",
+    "hdrChiling": "คำสั่ง (敕令)",
+    "hdrCloud": "ลายเมฆ",
+    "hdrNone": "เรียบง่าย",
+    "sealLabel": "ตราประทับ",
+    "sealBanish": "退散 (ปัดเป่า)",
+    "sealPeace": "平安 (ปลอดภัย)",
+    "sealLuck": "大吉 (โชคดี)",
+    "sealActive": "生效 (มีผล)",
+    "sealNone": "ไม่มี",
+    "burnAction": "เผาให้มีผล",
+    "exportBtn": "ส่งออก",
+    "shareBtn": "แชร์รูปภาพ",
+    "exportTitle": "ส่งออกแผ่นยันต์",
+    "exportHint": "รูปภาพทั้งหมดสร้างแบบออฟไลน์ในเครื่อง ไม่มีการอัปโหลด",
+    "expStandardTitle": "PNG แผ่นกระดาษยันต์",
+    "expStandardDesc": "แผ่นยันต์ความละเอียดสูง (720×1440)",
+    "expTransparentTitle": "PNG พื้นหลังโปร่งใส",
+    "expTransparentDesc": "เฉพาะลายพู่กันและตราประทับ",
+    "expWallpaperTitle": "วอลเปเปอร์มือถือ 9:16",
+    "expWallpaperDesc": "จัดกึ่งกลางบนพื้นหลังอบอุ่น (1080×1920)",
+    "expA4Title": "แผ่นพิมพ์ A4",
+    "expA4Desc": "6 แผ่นต่อหน้า พร้อมเส้นประตัด",
+    "pPetty": "คนไม่ดีถอยไป",
+    "pMercury": "ปัดเป่าเรื่องร้าย",
+    "pBugs": "บั๊กจงหายไป",
+    "pOvertime": "ไม่ทำโอที",
+    "pSurgery": "ผ่าตัดปลอดภัย",
+    "pTravel": "เดินทางปลอดภัย",
+    "pHealth": "สุขภาพแข็งแรง",
+    "pAuspicious": "ราบรื่นทุกเรื่อง",
+    "pExam": "สอบผ่านฉลุย",
+    "pWealth": "เงินทองไหลมา",
+    "pOffwork": "เลิกงานตรงเวลา",
+    "pAlly": "มีคนอุปถัมภ์",
+    "burnDoneSummary": "เผา “{text}” เรียบร้อย・มีผลทันที",
+    "shareSummary": "“{text}” — เครื่องสร้างยันต์",
+    "savedToast": "บันทึก PNG แล้ว",
+    "sharedToast": "แชร์เรียบร้อย",
+    "shareFallbackToast": "บันทึก PNG แล้ว — พร้อมส่งให้เพื่อน",
+    "errorFallback": "เกิดข้อผิดพลาด โปรดโหลดหน้าใหม่หากจำเป็น",
+    "canvasAria": "ตัวอย่างแผ่นยันต์",
+    "guideCraft": "เลือกแม่แบบหรือพิมพ์ในช่อง {b} แล้วปรับกระดาษ หมึก และตราประทับ",
+    "guideCraftBold": "ข้อความหลัก",
+    "guideBurn": "แตะ {b} เพื่อเผาแบบเงียบ ข้อความเดิมไม่หายและกู้คืนได้ทุกเมื่อ",
+    "guideBurnBold": "เผาให้มีผล",
+    "guideShare": "แตะ {b} เพื่อส่งรูปให้เพื่อน หรือกดส่งออกสำหรับวอลเปเปอร์และแผ่น A4",
+    "guideShareBold": "แชร์รูปภาพ",
+    "culturalNote": "เครื่องมือสร้างสรรค์สไตล์พื้นบ้านเพื่อความบันเทิงและคำอวยพร ไม่ใช่พิธีกรรมทางศาสนา",
+    "moreApps": "ดูแอปอื่นของ TaiOne ↗"
+  }
+};
+
+for (const [code, extra] of Object.entries(appMessages)) {
+  if (messages[code]) Object.assign(messages[code], extra);
+}
+
+function matchLanguage(tag) {
+  if (!tag) return;
+  const [base, ...parts] = tag.toLowerCase().replaceAll('_', '-').split('-');
+  if (base === 'zh') {
+    if (parts.includes('hant')) return 'zh-TW';
+    if (parts.includes('hans')) return 'zh-CN';
+    return parts.some(part => ['tw', 'hk', 'mo'].includes(part)) ? 'zh-TW' : 'zh-CN';
+  }
+  if (Object.hasOwn(messages, base)) return base;
+}
+
+function detectLanguage(preferences, language) {
+  const primary = preferences?.[0] || language;
+  return matchLanguage(primary) || 'en';
+}
+
+if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, detectLanguage };
+</script>
+<script>
+'use strict';
+
+const el = id => document.getElementById(id);
+const langStorageKey = 'talisman-maker.language';
+const stateStorageKey = 'talisman-maker.state.v1';
+
+const language = el('language');
+const helpDialog = el('helpDialog');
+const exportDialog = el('exportDialog');
+const toast = el('toast');
+const canvas = el('talismanCanvas');
+const ctx = canvas.getContext('2d');
+
+let toastTimer = 0;
+function showToast(message, durationMs = 2000) {
+  if (!toast) return;
+  clearTimeout(toastTimer);
+  toast.textContent = String(message ?? '');
+  if (typeof toast.showPopover === 'function') {
+    try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+    try { toast.showPopover(); } catch {}
+  }
+  toast.classList.add('show');
+  toastTimer = setTimeout(() => {
+    toast.classList.remove('show');
+    if (typeof toast.hidePopover === 'function') {
+      try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+    }
+  }, durationMs);
+}
+
+window.addEventListener('error', () => {
+  const t = currentMessages();
+  showToast(t.errorFallback || 'Something went wrong. Reload if needed.', 3500);
+});
+window.addEventListener('unhandledrejection', () => {
+  const t = currentMessages();
+  showToast(t.errorFallback || 'Something went wrong. Reload if needed.', 3500);
+});
+
+/* ---------- Palettes & Presets ---------- */
+const PALETTES = {
+  'yellow-red': {
+    paperBase: '#e8c252',
+    paperLight: '#f3d474',
+    paperDark: '#d5a838',
+    fiberDark: 'rgba(138, 96, 20, 0.14)',
+    fiberLight: 'rgba(255, 245, 205, 0.22)',
+    ink: '#ad2318',
+    inkDeep: '#84170e',
+    seal: '#b52216',
+    backdrop: '#231e19',
+    goldFleck: false
+  },
+  'yellow-ink': {
+    paperBase: '#e7c050',
+    paperLight: '#f2d270',
+    paperDark: '#d3a636',
+    fiberDark: 'rgba(130, 90, 18, 0.14)',
+    fiberLight: 'rgba(255, 244, 200, 0.2)',
+    ink: '#1e1b18',
+    inkDeep: '#100e0c',
+    seal: '#b52216',
+    backdrop: '#25211c',
+    goldFleck: false
+  },
+  'red-gold': {
+    paperBase: '#b0241a',
+    paperLight: '#c43227',
+    paperDark: '#8c1911',
+    fiberDark: 'rgba(68, 8, 5, 0.18)',
+    fiberLight: 'rgba(255, 196, 150, 0.12)',
+    ink: '#f1cf77',
+    inkDeep: '#d4ab4a',
+    seal: '#f2d27e',
+    backdrop: '#1f1614',
+    goldFleck: true
+  },
+  'rice-red': {
+    paperBase: '#efe6d2',
+    paperLight: '#f7f1e3',
+    paperDark: '#ddd0b6',
+    fiberDark: 'rgba(122, 102, 74, 0.13)',
+    fiberLight: 'rgba(255, 255, 255, 0.35)',
+    ink: '#a62217',
+    inkDeep: '#7d150d',
+    seal: '#b52216',
+    backdrop: '#262320',
+    goldFleck: false
+  }
+};
+
+const SEAL_TEXT = {
+  banish: '退散',
+  peace: '平安',
+  luck: '大吉',
+  active: '生效',
+  none: ''
+};
+
+const PRESET_DEFS = {
+  banish: [
+    { id: 'petty', key: 'pPetty', text: '小人退散', header: 'sanqing', seal: 'banish', palette: 'yellow-red' },
+    { id: 'mercury', key: 'pMercury', text: '水逆退散', header: 'chiling', seal: 'banish', palette: 'yellow-red' },
+    { id: 'bugs', key: 'pBugs', text: 'Bug 退散', header: 'chiling', seal: 'active', palette: 'yellow-ink' },
+    { id: 'overtime', key: 'pOvertime', text: '加班退散', header: 'sanqing', seal: 'banish', palette: 'yellow-red' }
+  ],
+  bless: [
+    { id: 'surgery', key: 'pSurgery', text: '開刀平安', header: 'cloud', seal: 'peace', palette: 'rice-red' },
+    { id: 'travel', key: 'pTravel', text: '出入平安', header: 'sanqing', seal: 'peace', palette: 'yellow-red' },
+    { id: 'health', key: 'pHealth', text: '身體健康', header: 'cloud', seal: 'peace', palette: 'rice-red' },
+    { id: 'auspicious', key: 'pAuspicious', text: '諸事大吉', header: 'chiling', seal: 'luck', palette: 'red-gold' }
+  ],
+  luck: [
+    { id: 'exam', key: 'pExam', text: '考試順利', header: 'chiling', seal: 'luck', palette: 'yellow-red' },
+    { id: 'wealth', key: 'pWealth', text: '財源廣進', header: 'sanqing', seal: 'luck', palette: 'red-gold' },
+    { id: 'offwork', key: 'pOffwork', text: '準時下班', header: 'chiling', seal: 'active', palette: 'yellow-ink' },
+    { id: 'ally', key: 'pAlly', text: '貴人相助', header: 'cloud', seal: 'luck', palette: 'yellow-red' }
+  ]
+};
+
+const DEFAULT_STATE = {
+  schemaVersion: 1,
+  category: 'banish',
+  presetId: 'petty',
+  text: '小人退散',
+  dedication: '',
+  palette: 'yellow-red',
+  header: 'sanqing',
+  seal: 'banish',
+  seed: 202612
+};
+
+function loadState() {
+  const state = { ...DEFAULT_STATE };
+  try {
+    const raw = localStorage.getItem('archive:talisman-maker:v001:' + stateStorageKey);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === 'object') {
+        if (['banish', 'bless', 'luck'].includes(parsed.category)) state.category = parsed.category;
+        if (typeof parsed.presetId === 'string') state.presetId = parsed.presetId;
+        if (typeof parsed.text === 'string' && parsed.text.trim()) state.text = parsed.text.slice(0, 12);
+        if (typeof parsed.dedication === 'string') state.dedication = parsed.dedication.slice(0, 14);
+        if (PALETTES[parsed.palette]) state.palette = parsed.palette;
+        if (['sanqing', 'chiling', 'cloud', 'none'].includes(parsed.header)) state.header = parsed.header;
+        if (Object.prototype.hasOwnProperty.call(SEAL_TEXT, parsed.seal)) state.seal = parsed.seal;
+        if (Number.isInteger(parsed.seed) && parsed.seed > 0) state.seed = parsed.seed;
+      }
+    }
+  } catch {}
+  // Optional non-private URL fragment recipe override
+  if (location.hash && location.hash.length > 1) {
+    try {
+      const hashParams = new URLSearchParams(location.hash.slice(1));
+      const p = hashParams.get('p');
+      const h = hashParams.get('h');
+      const s = hashParams.get('s');
+      const c = hashParams.get('cat');
+      if (PALETTES[p]) state.palette = p;
+      if (['sanqing', 'chiling', 'cloud', 'none'].includes(h)) state.header = h;
+      if (Object.prototype.hasOwnProperty.call(SEAL_TEXT, s)) state.seal = s;
+      if (['banish', 'bless', 'luck'].includes(c)) state.category = c;
+    } catch {}
+  }
+  return state;
+}
+
+function saveState() {
+  try {
+    localStorage.setItem('archive:talisman-maker:v001:' + stateStorageKey, JSON.stringify(state));
+  } catch {}
+}
+
+let state = loadState();
+let isBurning = false;
+let isBurned = false;
+let burnRaf = 0;
+
+/* ---------- Seeded PRNG ---------- */
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a |= 0;
+    a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/* ---------- Procedural Brush & Paper Renderer ---------- */
+function drawPaper(c, w, h, pal, rng) {
+  const grad = c.createLinearGradient(0, 0, w, h);
+  grad.addColorStop(0, pal.paperLight);
+  grad.addColorStop(0.5, pal.paperBase);
+  grad.addColorStop(1, pal.paperDark);
+  c.fillStyle = grad;
+  c.fillRect(0, 0, w, h);
+
+  // Subtle organic mottling
+  for (let i = 0; i < 42; i++) {
+    const x = rng() * w;
+    const y = rng() * h;
+    const r = 40 + rng() * 140;
+    const g = c.createRadialGradient(x, y, 4, x, y, r);
+    g.addColorStop(0, rng() > 0.5 ? pal.fiberLight : pal.fiberDark);
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    c.fillStyle = g;
+    c.fillRect(x - r, y - r, r * 2, r * 2);
+  }
+
+  // Mulberry / bamboo paper fibers
+  c.lineCap = 'round';
+  for (let i = 0; i < 420; i++) {
+    const x = rng() * w;
+    const y = rng() * h;
+    const len = 8 + rng() * 28;
+    const ang = rng() * Math.PI * 2;
+    const cx = x + Math.cos(ang + 0.4) * len * 0.5;
+    const cy = y + Math.sin(ang + 0.4) * len * 0.5;
+    const ex = x + Math.cos(ang) * len;
+    const ey = y + Math.sin(ang) * len;
+    c.strokeStyle = rng() > 0.4 ? pal.fiberDark : pal.fiberLight;
+    c.lineWidth = 0.6 + rng() * 1.4;
+    c.beginPath();
+    c.moveTo(x, y);
+    c.quadraticCurveTo(cx, cy, ex, ey);
+    c.stroke();
+  }
+
+  // Fine pulp speckles
+  for (let i = 0; i < 240; i++) {
+    c.fillStyle = pal.fiberDark;
+    const s = 1 + rng() * 2.2;
+    c.fillRect(rng() * w, rng() * h, s, s);
+  }
+
+  // Festive gold flecks on crimson paper
+  if (pal.goldFleck) {
+    for (let i = 0; i < 75; i++) {
+      c.save();
+      c.translate(rng() * w, rng() * h);
+      c.rotate(rng() * Math.PI);
+      c.fillStyle = `rgba(246, 212, 118, ${0.22 + rng() * 0.35})`;
+      const fw = 3 + rng() * 9;
+      const fh = 2 + rng() * 7;
+      c.fillRect(-fw / 2, -fh / 2, fw, fh);
+      c.restore();
+    }
+  }
+
+  // Subtle vertical fold crease & aged edge vignette
+  const edge = c.createRadialGradient(w * 0.5, h * 0.5, w * 0.25, w * 0.5, h * 0.5, h * 0.66);
+  edge.addColorStop(0, 'rgba(0,0,0,0)');
+  edge.addColorStop(1, 'rgba(54, 34, 12, 0.16)');
+  c.fillStyle = edge;
+  c.fillRect(0, 0, w, h);
+}
+
+function drawBrushPath(c, pts, baseWidth, color, rng, dryInk = true) {
+  if (pts.length < 2) return;
+  const total = pts.length;
+  c.fillStyle = color;
+  for (let i = 0; i < total - 1; i++) {
+    const p0 = pts[i];
+    const p1 = pts[i + 1];
+    const steps = Math.max(8, Math.ceil(Math.hypot(p1[0] - p0[0], p1[1] - p0[1]) / 2.2));
+    for (let s = 0; s <= steps; s++) {
+      const u = s / steps;
+      const t = (i + u) / (total - 1);
+      const x = p0[0] + (p1[0] - p0[0]) * u + (rng() - 0.5) * 0.9;
+      const y = p0[1] + (p1[1] - p0[1]) * u + (rng() - 0.5) * 0.9;
+      // Tapered brush pressure: bold start, fluid mid, sharp tail
+      const pressure = Math.sin(Math.pow(t, 0.72) * Math.PI) * 0.75 + (1 - t) * 0.45 + 0.16;
+      const r = Math.max(1.5, baseWidth * pressure * 0.5);
+      c.globalAlpha = dryInk ? (0.78 + rng() * 0.22) : 0.95;
+      c.beginPath();
+      c.arc(x, y, r, 0, Math.PI * 2);
+      c.fill();
+      if (dryInk && t > 0.68 && rng() > 0.55) {
+        c.globalAlpha = 0.28;
+        c.beginPath();
+        c.arc(x + (rng() - 0.5) * r * 1.4, y + (rng() - 0.5) * r * 1.4, r * 0.45, 0, Math.PI * 2);
+        c.fill();
+      }
+    }
+  }
+  c.globalAlpha = 1;
+}
+
+function drawFrame(c, w, h, pal, rng) {
+  const m = 44;
+  const m2 = 60;
+  c.strokeStyle = pal.ink;
+  c.lineCap = 'round';
+  c.lineJoin = 'round';
+
+  // Outer hand-brushed border
+  c.lineWidth = 7;
+  c.globalAlpha = 0.92;
+  drawWobblyRect(c, m, m, w - m * 2, h - m * 2, rng, 2.2);
+
+  // Inner fine border
+  c.lineWidth = 2.6;
+  c.globalAlpha = 0.75;
+  drawWobblyRect(c, m2, m2, w - m2 * 2, h - m2 * 2, rng, 1.4);
+
+  // Corner ceremonial accents
+  const cs = 22;
+  c.lineWidth = 4.5;
+  c.globalAlpha = 0.85;
+  const corners = [
+    [m2, m2, 1, 1],
+    [w - m2, m2, -1, 1],
+    [m2, h - m2, 1, -1],
+    [w - m2, h - m2, -1, -1]
+  ];
+  for (const [cx, cy, dx, dy] of corners) {
+    c.beginPath();
+    c.moveTo(cx + dx * cs, cy);
+    c.lineTo(cx + dx * cs, cy + dy * cs);
+    c.lineTo(cx, cy + dy * cs);
+    c.stroke();
+  }
+  c.globalAlpha = 1;
+}
+
+function drawWobblyRect(c, x, y, w, h, rng, amp) {
+  const segs = 14;
+  c.beginPath();
+  c.moveTo(x, y);
+  for (let i = 1; i <= segs; i++) c.lineTo(x + (w * i) / segs, y + (rng() - 0.5) * amp);
+  for (let i = 1; i <= segs; i++) c.lineTo(x + w + (rng() - 0.5) * amp, y + (h * i) / segs);
+  for (let i = 1; i <= segs; i++) c.lineTo(x + w - (w * i) / segs, y + h + (rng() - 0.5) * amp);
+  for (let i = 1; i <= segs; i++) c.lineTo(x + (rng() - 0.5) * amp, y + h - (h * i) / segs);
+  c.closePath();
+  c.stroke();
+}
+
+function drawHeader(c, w, header, pal, rng) {
+  const cx = w / 2;
+  if (header === 'sanqing') {
+    // Classic Three Pure Ones (三清三勾)
+    const offsets = [-115, 0, 115];
+    for (let idx = 0; idx < 3; idx++) {
+      const ox = cx + offsets[idx];
+      const oy = 165 + (idx === 1 ? -14 : 4);
+      drawBrushPath(c, [
+        [ox - 28, oy - 22],
+        [ox - 10, oy + 46],
+        [ox + 6, oy + 52],
+        [ox + 42, oy - 36]
+      ], 22, pal.ink, rng);
+    }
+    // Sweeping horizontal decree bar underneath
+    drawBrushPath(c, [
+      [cx - 175, 252],
+      [cx - 40, 244],
+      [cx + 110, 240],
+      [cx + 185, 248]
+    ], 18, pal.ink, rng);
+    // Small roof arc above
+    drawBrushPath(c, [
+      [cx - 125, 118],
+      [cx, 96],
+      [cx + 125, 118]
+    ], 12, pal.ink, rng);
+  } else if (header === 'chiling') {
+    // Calligraphic 「敕令」 with bold ceremonial crown
+    drawBrushPath(c, [
+      [cx - 150, 124],
+      [cx, 102],
+      [cx + 150, 124]
+    ], 15, pal.ink, rng);
+    drawCalligraphyText(c, '敕令', cx, 198, 92, pal, rng, true);
+    drawBrushPath(c, [
+      [cx - 145, 256],
+      [cx, 248],
+      [cx + 145, 256]
+    ], 14, pal.ink, rng);
+  } else if (header === 'cloud') {
+    // Auspicious symmetrical cloud-scroll header
+    drawBrushPath(c, [
+      [cx - 160, 196],
+      [cx - 110, 134],
+      [cx - 35, 152],
+      [cx, 112],
+      [cx + 35, 152],
+      [cx + 110, 134],
+      [cx + 160, 196]
+    ], 18, pal.ink, rng);
+    drawBrushPath(c, [
+      [cx - 120, 224],
+      [cx - 50, 200],
+      [cx, 218],
+      [cx + 50, 200],
+      [cx + 120, 224]
+    ], 12, pal.ink, rng);
+  } else {
+    // Minimal ceremonial triad dots
+    for (const dx of [-54, 0, 54]) {
+      drawBrushPath(c, [
+        [cx + dx - 4, 154],
+        [cx + dx + 4, 166]
+      ], 16, pal.ink, rng);
+    }
+  }
+}
+
+function drawCalligraphyText(c, str, x, y, fontSize, pal, rng, horizontal = false) {
+  const fontStack = '"BiauKai", "DFKai-SB", "Kaiti TC", "STKaiti", "Songti TC", "Noto Serif TC", "Yu Mincho", Georgia, serif';
+  c.save();
+  c.font = `700 ${fontSize}px ${fontStack}`;
+  c.textAlign = 'center';
+  c.textBaseline = 'middle';
+
+  // Soft ink soak halo
+  c.fillStyle = pal.inkDeep;
+  c.globalAlpha = 0.22;
+  c.fillText(str, x + 2.2, y + 2.2);
+  c.fillText(str, x - 1.5, y + 1.2);
+
+  // Main rich ink stroke
+  c.fillStyle = pal.ink;
+  c.globalAlpha = 0.94;
+  c.fillText(str, x, y);
+
+  // Second slight offset pass for hand-brushed organic weight
+  c.globalAlpha = 0.35;
+  c.fillText(str, x + (rng() - 0.5) * 3, y + (rng() - 0.5) * 3);
+
+  // Subtle dry-brush flying white streaks over large glyphs
+  if (!horizontal) {
+    c.globalCompositeOperation = 'source-atop';
+    c.strokeStyle = 'rgba(255,255,255,0.16)';
+    c.lineWidth = 2;
+    for (let i = 0; i < 4; i++) {
+      const sy = y - fontSize * 0.4 + rng() * fontSize * 0.8;
+      c.beginPath();
+      c.moveTo(x - fontSize * 0.45, sy);
+      c.lineTo(x + fontSize * 0.45, sy + (rng() - 0.5) * 14);
+      c.stroke();
+    }
+  }
+  c.restore();
+}
+
+function isCJKLike(ch) {
+  return /[\u3000-\u9fff\uac00-\ud7af\uf900-\ufaff]/.test(ch);
+}
+
+function drawMainBody(c, w, text, pal, rng) {
+  const clean = (text || '小人退散').trim();
+  const topY = 320;
+  const bottomY = 980;
+  const availH = bottomY - topY;
+  const cx = w / 2;
+
+  // Tokenize: keep consecutive Latin/digits together (e.g. "Bug") as one horizontal unit in vertical column
+  const units = [];
+  let buf = '';
+  for (const ch of clean) {
+    if (isCJKLike(ch)) {
+      if (buf.trim()) { units.push(buf.trim()); buf = ''; }
+      units.push(ch);
+    } else if (ch === ' ') {
+      if (buf.trim()) { units.push(buf.trim()); buf = ''; }
+    } else {
+      buf += ch;
+    }
+  }
+  if (buf.trim()) units.push(buf.trim());
+  if (!units.length) units.push('大', '吉');
+
+  const drawColumn = (colUnits, colX, maxFont) => {
+    const n = colUnits.length;
+    const step = Math.min(availH / Math.max(n, 1), maxFont * 1.18);
+    const totalH = step * n;
+    const startY = topY + (availH - totalH) / 2 + step / 2;
+    for (let i = 0; i < n; i++) {
+      const unit = colUnits[i];
+      const isWord = unit.length > 1 && !isCJKLike(unit[0]);
+      const size = isWord
+        ? Math.min(maxFont * 0.72, (w * 0.54) / Math.max(unit.length * 0.56, 1))
+        : Math.min(maxFont, step * 0.92);
+      const jitterX = (rng() - 0.5) * 8;
+      const jitterRot = (rng() - 0.5) * 0.045;
+      c.save();
+      c.translate(colX + jitterX, startY + i * step);
+      c.rotate(jitterRot);
+      drawCalligraphyText(c, unit, 0, 0, Math.round(size), pal, rng, false);
+      c.restore();
+    }
+  };
+
+  if (units.length <= 6) {
+    const maxFont = units.length <= 3 ? 168 : units.length === 4 ? 148 : 122;
+    drawColumn(units, cx, maxFont);
+  } else {
+    // Traditional right-to-left two vertical columns
+    const half = Math.ceil(units.length / 2);
+    const rightCol = units.slice(0, half);
+    const leftCol = units.slice(half);
+    drawColumn(rightCol, cx + 116, 114);
+    drawColumn(leftCol, cx - 116, 114);
+  }
+}
+
+function drawCoreAndTail(c, w, h, pal, rng) {
+  const cx = w / 2;
+  const baseY = 1045;
+
+  // Swirling cloud-seal coil (符膽雲篆)
+  const coilPts = [];
+  for (let i = 0; i <= 42; i++) {
+    const t = i / 42;
+    const angle = t * Math.PI * 4.2 + (rng() - 0.5) * 0.12;
+    const rad = 22 + t * 92;
+    coilPts.push([
+      cx + Math.cos(angle) * rad * 1.18,
+      baseY + 75 + Math.sin(angle) * rad * 0.68
+    ]);
+  }
+  drawBrushPath(c, coilPts, 14, pal.ink, rng);
+
+  // Central grounding lightning/spine stroke (符腳)
+  drawBrushPath(c, [
+    [cx + (rng() - 0.5) * 14, baseY - 22],
+    [cx - 32, baseY + 55],
+    [cx + 38, baseY + 125],
+    [cx - 18, baseY + 210],
+    [cx + 8, baseY + 286]
+  ], 17, pal.ink, rng);
+
+  // Left & right sweeping stabilizing strokes
+  drawBrushPath(c, [
+    [cx - 34, baseY + 150],
+    [cx - 110, baseY + 215],
+    [cx - 165, baseY + 265]
+  ], 13, pal.ink, rng);
+
+  drawBrushPath(c, [
+    [cx + 34, baseY + 150],
+    [cx + 115, baseY + 215],
+    [cx + 172, baseY + 265]
+  ], 13, pal.ink, rng);
+
+  // Seven-star constellation dots (七星罡)
+  const stars = [
+    [-128, 36], [-86, 62], [-38, 48], [6, 74], [52, 62], [96, 86], [134, 58]
+  ];
+  c.strokeStyle = pal.ink;
+  c.lineWidth = 3.2;
+  c.globalAlpha = 0.7;
+  c.beginPath();
+  stars.forEach(([sx, sy], idx) => {
+    const px = cx + sx;
+    const py = baseY + sy;
+    if (idx === 0) c.moveTo(px, py);
+    else c.lineTo(px, py);
+  });
+  c.stroke();
+  c.fillStyle = pal.ink;
+  c.globalAlpha = 0.92;
+  for (const [sx, sy] of stars) {
+    c.beginPath();
+    c.arc(cx + sx, baseY + sy, 7.5, 0, Math.PI * 2);
+    c.fill();
+  }
+  c.globalAlpha = 1;
+}
+
+function drawDedication(c, dedication, pal, rng) {
+  const clean = (dedication || '').trim();
+  if (!clean) return;
+  const x = 114;
+  const chars = [...clean].slice(0, 14);
+  const step = Math.min(38, 420 / Math.max(chars.length, 1));
+  const startY = 820;
+  const fontStack = '"BiauKai", "DFKai-SB", "Kaiti TC", "Songti TC", Georgia, serif';
+  c.save();
+  c.font = `600 ${Math.round(step * 0.82)}px ${fontStack}`;
+  c.fillStyle = pal.ink;
+  c.textAlign = 'center';
+  c.textBaseline = 'middle';
+  c.globalAlpha = 0.86;
+  for (let i = 0; i < chars.length; i++) {
+    c.fillText(chars[i], x + (rng() - 0.5) * 2, startY + i * step);
+  }
+  c.restore();
+}
+
+function drawSeal(c, sealId, pal, rng) {
+  const txt = SEAL_TEXT[sealId];
+  if (!txt) return;
+  const size = 112;
+  const x = 152;
+  const y = 1236;
+  c.save();
+  c.translate(x, y);
+  c.rotate((rng() - 0.5) * 0.08 - 0.03);
+
+  // Carved vermilion frame
+  c.strokeStyle = pal.seal;
+  c.lineWidth = 7;
+  c.globalAlpha = 0.88;
+  c.strokeRect(-size / 2, -size / 2, size, size);
+
+  c.lineWidth = 2;
+  c.strokeRect(-size / 2 + 9, -size / 2 + 9, size - 18, size - 18);
+
+  // Two vertical seal characters
+  const fontStack = '"BiauKai", "DFKai-SB", "Songti TC", Georgia, serif';
+  c.fillStyle = pal.seal;
+  c.font = `700 40px ${fontStack}`;
+  c.textAlign = 'center';
+  c.textBaseline = 'middle';
+  c.fillText(txt[0], 0, -21);
+  if (txt[1]) c.fillText(txt[1], 0, 23);
+
+  // Subtle weathered stone erosion dots
+  c.globalCompositeOperation = 'destination-out';
+  for (let i = 0; i < 36; i++) {
+    c.beginPath();
+    c.arc((rng() - 0.5) * size, (rng() - 0.5) * size, 0.8 + rng() * 2.2, 0, Math.PI * 2);
+    c.fill();
+  }
+  c.restore();
+}
+
+function renderTalisman(targetCtx, w, h, st, options = {}) {
+  const transparent = Boolean(options.transparent);
+  const pal = PALETTES[st.palette] || PALETTES['yellow-red'];
+  const rng = mulberry32(st.seed);
+
+  targetCtx.clearRect(0, 0, w, h);
+  if (!transparent) {
+    drawPaper(targetCtx, w, h, pal, rng);
+  }
+
+  // Draw ink artwork on an offscreen layer so seal erosion doesn't punch through paper
+  const art = document.createElement('canvas');
+  art.width = w;
+  art.height = h;
+  const actx = art.getContext('2d');
+
+  drawFrame(actx, w, h, pal, rng);
+  drawHeader(actx, w, st.header, pal, rng);
+  drawMainBody(actx, w, st.text, pal, rng);
+  drawCoreAndTail(actx, w, h, pal, rng);
+  drawDedication(actx, st.dedication, pal, rng);
+  drawSeal(actx, st.seal, pal, rng);
+
+  targetCtx.drawImage(art, 0, 0);
+}
+
+function renderCurrent() {
+  if (isBurning) return;
+  renderTalisman(ctx, canvas.width, canvas.height, state, { transparent: false });
+}
+
+/* ---------- Silent Burning Ritual ---------- */
+function startBurnRitual() {
+  if (isBurning) return;
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const overlay = el('burnOverlay');
+  overlay.hidden = true;
+  isBurned = false;
+
+  // Render crisp snapshot of current talisman
+  const snap = document.createElement('canvas');
+  snap.width = canvas.width;
+  snap.height = canvas.height;
+  renderTalisman(snap.getContext('2d'), snap.width, snap.height, state, { transparent: false });
+
+  if (reducedMotion) {
+    finishBurn();
+    return;
+  }
+
+  isBurning = true;
+  window.__talismanBusy = true;
+  const w = canvas.width;
+  const h = canvas.height;
+  const duration = 2300;
+  const start = performance.now();
+  const particles = [];
+
+  function spawnParticles(frontY) {
+    for (let i = 0; i < 6; i++) {
+      const px = Math.random() * w;
+      const wave = Math.sin(px * 0.018 + frontY * 0.02) * 24 + Math.cos(px * 0.043) * 12;
+      particles.push({
+        x: px,
+        y: frontY + wave,
+        vx: (Math.random() - 0.5) * 1.8,
+        vy: -2.2 - Math.random() * 4.5,
+        size: 2.5 + Math.random() * 5.5,
+        life: 1,
+        decay: 0.016 + Math.random() * 0.022,
+        kind: Math.random() > 0.32 ? 'ember' : 'ash'
+      });
+    }
+  }
+
+  function step(now) {
+    const progress = Math.min(1, (now - start) / duration);
+    const eased = progress < 0.2 ? progress * 0.75 : 0.15 + Math.pow((progress - 0.2) / 0.8, 1.05) * 0.85;
+    const frontY = h + 40 - eased * (h + 120);
+
+    ctx.clearRect(0, 0, w, h);
+    // Warm dark ash backdrop
+    ctx.fillStyle = '#211b16';
+    ctx.fillRect(0, 0, w, h);
+
+    // Clip intact talisman above jagged burn front
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(w, 0);
+    for (let x = w; x >= 0; x -= 16) {
+      const wave = Math.sin(x * 0.018 + now * 0.008) * 26 + Math.cos(x * 0.045 - now * 0.005) * 14;
+      ctx.lineTo(x, frontY + wave);
+    }
+    ctx.closePath();
+    ctx.clip();
+    ctx.drawImage(snap, 0, 0);
+
+    // Scorched paper halo right above the fire front
+    const scorch = ctx.createLinearGradient(0, frontY - 90, 0, frontY + 24);
+    scorch.addColorStop(0, 'rgba(40, 18, 6, 0)');
+    scorch.addColorStop(0.65, 'rgba(62, 26, 8, 0.55)');
+    scorch.addColorStop(1, 'rgba(18, 12, 10, 0.95)');
+    ctx.fillStyle = scorch;
+    ctx.fillRect(0, frontY - 95, w, 130);
+    ctx.restore();
+
+    // Glowing molten ember line along the burn edge
+    ctx.save();
+    ctx.lineCap = 'round';
+    for (let pass = 0; pass < 2; pass++) {
+      ctx.beginPath();
+      for (let x = 0; x <= w; x += 14) {
+        const wave = Math.sin(x * 0.018 + now * 0.008) * 26 + Math.cos(x * 0.045 - now * 0.005) * 14;
+        if (x === 0) ctx.moveTo(x, frontY + wave);
+        else ctx.lineTo(x, frontY + wave);
+      }
+      ctx.strokeStyle = pass === 0 ? 'rgba(255, 94, 20, 0.85)' : 'rgba(255, 220, 120, 0.92)';
+      ctx.lineWidth = pass === 0 ? 18 : 6;
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    if (frontY > -20) spawnParticles(frontY);
+
+    // Draw rising embers and ash
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.x += p.vx + Math.sin(now * 0.006 + i) * 0.6;
+      p.y += p.vy;
+      p.life -= p.decay;
+      if (p.life <= 0) {
+        particles.splice(i, 1);
+        continue;
+      }
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, p.life);
+      if (p.kind === 'ember') {
+        ctx.fillStyle = p.life > 0.5 ? '#ffd166' : '#ff6a1a';
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size * p.life, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        ctx.fillStyle = '#8b8178';
+        ctx.fillRect(p.x, p.y, p.size * 1.4, p.size * 0.8);
+      }
+      ctx.restore();
+    }
+
+    if (progress < 1) {
+      burnRaf = requestAnimationFrame(step);
+    } else {
+      isBurning = false;
+      window.__talismanBusy = false;
+      finishBurn();
+    }
+  }
+
+  burnRaf = requestAnimationFrame(step);
+}
+
+function finishBurn() {
+  isBurned = true;
+  ctx.fillStyle = '#231d18';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  const t = currentMessages();
+  el('burnSummary').textContent = (t.burnDoneSummary || '"{text}" activated').replace('{text}', state.text || '—');
+  el('burnOverlay').hidden = false;
+}
+
+function restoreFromBurn() {
+  cancelAnimationFrame(burnRaf);
+  isBurning = false;
+  isBurned = false;
+  window.__talismanBusy = false;
+  el('burnOverlay').hidden = true;
+  renderCurrent();
+}
+
+/* ---------- Exports & Share ---------- */
+function canvasToBlob(c) {
+  return new Promise(resolve => c.toBlob(blob => resolve(blob), 'image/png'));
+}
+
+function triggerDownload(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.setAttribute('href', url);
+  a.setAttribute('download', filename);
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1500);
+}
+
+function buildExportCanvas(mode) {
+  const out = document.createElement('canvas');
+  const octx = out.getContext('2d');
+  const pal = PALETTES[state.palette] || PALETTES['yellow-red'];
+
+  if (mode === 'standard' || mode === 'transparent') {
+    out.width = 720;
+    out.height = 1440;
+    renderTalisman(octx, 720, 1440, state, { transparent: mode === 'transparent' });
+    return out;
+  }
+
+  if (mode === 'wallpaper') {
+    // 9:16 phone wallpaper with warm backdrop & breathing room at top for lock-screen clock
+    out.width = 1080;
+    out.height = 1920;
+    const bg = octx.createRadialGradient(540, 1020, 120, 540, 960, 1180);
+    bg.addColorStop(0, '#322a23');
+    bg.addColorStop(1, pal.backdrop || '#1c1814');
+    octx.fillStyle = bg;
+    octx.fillRect(0, 0, 1080, 1920);
+
+    const strip = document.createElement('canvas');
+    strip.width = 720;
+    strip.height = 1440;
+    renderTalisman(strip.getContext('2d'), 720, 1440, state, { transparent: false });
+
+    const drawW = 620;
+    const drawH = 1240;
+    const dx = (1080 - drawW) / 2;
+    const dy = 480;
+    octx.save();
+    octx.shadowColor = 'rgba(0,0,0,0.45)';
+    octx.shadowBlur = 42;
+    octx.shadowOffsetY = 18;
+    octx.drawImage(strip, dx, dy, drawW, drawH);
+    octx.restore();
+    return out;
+  }
+
+  // A4 Printable Sheet (200dpi: 1654 x 2339, 3 talismans + trim guides)
+  out.width = 1654;
+  out.height = 2339;
+  octx.fillStyle = '#ffffff';
+  octx.fillRect(0, 0, out.width, out.height);
+
+  const strip = document.createElement('canvas');
+  strip.width = 720;
+  strip.height = 1440;
+  renderTalisman(strip.getContext('2d'), 720, 1440, state, { transparent: false });
+
+  const tw = 470;
+  const th = 940;
+  const gap = 46;
+  const totalW = tw * 3 + gap * 2;
+  const startX = Math.round((out.width - totalW) / 2);
+  const rowsY = [180, 1210];
+
+  octx.strokeStyle = '#b9b2a4';
+  octx.lineWidth = 2;
+  octx.setLineDash([10, 8]);
+  for (const ry of rowsY) {
+    for (let col = 0; col < 3; col++) {
+      const tx = startX + col * (tw + gap);
+      octx.drawImage(strip, tx, ry, tw, th);
+      octx.strokeRect(tx - 1, ry - 1, tw + 2, th + 2);
+    }
+  }
+  octx.setLineDash([]);
+  return out;
+}
+
+async function runExport(mode) {
+  const t = currentMessages();
+  const c = buildExportCanvas(mode);
+  const blob = await canvasToBlob(c);
+  if (!blob) return;
+  const suffix = mode === 'standard' ? 'talisman' : `talisman-${mode}`;
+  triggerDownload(blob, `${suffix}.png`);
+  if (exportDialog.open) exportDialog.close();
+  showToast(t.savedToast || 'Image saved');
+}
+
+async function runShare() {
+  const t = currentMessages();
+  const c = buildExportCanvas('standard');
+  const blob = await canvasToBlob(c);
+  if (!blob) return;
+  const file = new File([blob], 'talisman.png', { type: 'image/png' });
+  const shareText = (t.shareSummary || '"{text}" — Talisman Maker').replace('{text}', state.text || '');
+
+  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    try {
+      await navigator.share({
+        title: t.title || 'Talisman Maker',
+        text: shareText,
+        files: [file]
+      });
+      showToast(t.sharedToast || 'Shared');
+      return;
+    } catch (err) {
+      if (err && err.name === 'AbortError') return;
+    }
+  }
+  // Graceful fallback on desktop or browsers without file sharing
+  triggerDownload(blob, 'talisman.png');
+  showToast(t.shareFallbackToast || 'PNG saved — ready to send to friends');
+}
+
+/* ---------- UI Binding & i18n ---------- */
+let choice = matchLanguage(new URLSearchParams(location.search).get('lang'));
+try { choice ||= matchLanguage(localStorage.getItem('archive:talisman-maker:v001:' + langStorageKey)); } catch {}
+
+function currentLang() {
+  return choice || detectLanguage(navigator.languages, navigator.language);
+}
+function currentMessages() {
+  return messages[currentLang()] || messages.en;
+}
+
+el('version').textContent = RELEASE;
+language.add(new Option('', 'auto'));
+for (const [code, text] of Object.entries(messages)) language.add(new Option(text.name, code));
+
+function setBoldParagraph(node, template, boldPart) {
+  if (!node) return;
+  node.textContent = '';
+  const idx = template.indexOf('{b}');
+  if (idx === -1) {
+    node.textContent = template;
+    return;
+  }
+  node.append(document.createTextNode(template.slice(0, idx)));
+  const strong = document.createElement('strong');
+  strong.textContent = boldPart;
+  node.append(strong);
+  node.append(document.createTextNode(template.slice(idx + 3)));
+}
+
+function renderPresets() {
+  const row = el('presetRow');
+  const t = currentMessages();
+  const list = PRESET_DEFS[state.category] || PRESET_DEFS.banish;
+  row.textContent = '';
+  for (const item of list) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'preset-chip' + (state.presetId === item.id && state.text === item.text ? ' active' : '');
+    btn.textContent = t[item.key] || item.text;
+    btn.onclick = () => {
+      if (isBurned || isBurning) restoreFromBurn();
+      state.presetId = item.id;
+      state.text = item.text;
+      state.header = item.header;
+      state.seal = item.seal;
+      state.palette = item.palette;
+      syncControlsFromState();
+      saveState();
+      renderCurrent();
+    };
+    row.append(btn);
+  }
+}
+
+function syncControlsFromState() {
+  el('mainText').value = state.text;
+  el('dedicationInput').value = state.dedication;
+  el('headerSelect').value = state.header;
+  el('sealSelect').value = state.seal;
+
+  for (const btn of document.querySelectorAll('.cat-tab')) {
+    const active = btn.dataset.cat === state.category;
+    btn.classList.toggle('active', active);
+    btn.setAttribute('aria-selected', String(active));
+  }
+  for (const btn of document.querySelectorAll('.swatch-btn')) {
+    const active = btn.dataset.palette === state.palette;
+    btn.classList.toggle('active', active);
+    btn.setAttribute('aria-checked', String(active));
+  }
+  renderPresets();
+}
+
+function translate() {
+  const code = currentLang();
+  const t = messages[code];
+  document.documentElement.lang = code;
+  document.documentElement.dir = code === 'ar' ? 'rtl' : 'ltr';
+  document.title = t.title;
+  language.options[0].textContent = t.auto;
+  language.value = choice || 'auto';
+  for (const id of ['language', 'help', 'close', 'closeExport']) {
+    const node = el(id);
+    if (node) node.setAttribute('aria-label', t[id] || t.close);
+  }
+  for (const node of document.querySelectorAll('[data-text]')) {
+    const key = node.dataset.text;
+    if (t[key]) node.textContent = t[key];
+  }
+  el('dedicationInput').placeholder = t.dedicationPlaceholder || '';
+  el('talismanCanvas').setAttribute('aria-label', t.canvasAria || t.title);
+
+  setBoldParagraph(el('guideCraft'), t.guideCraft, t.guideCraftBold);
+  setBoldParagraph(el('guideBurn'), t.guideBurn, t.guideBurnBold);
+  setBoldParagraph(el('guideShare'), t.guideShare, t.guideShareBold);
+
+  if (isBurned) {
+    el('burnSummary').textContent = (t.burnDoneSummary || '"{text}" activated').replace('{text}', state.text || '—');
+  }
+
+  const fb = el('feedback');
+  if (fb) {
+    const ver = typeof RELEASE === 'string' ? RELEASE : '';
+    const params = new URLSearchParams({ app: 'talisman-maker', v: ver, lang: code });
+    fb.setAttribute('href', 'https://peterkuo.github.io/webApps/feedback/?' + params.toString());
+  }
+  renderPresets();
+}
+
+language.onchange = () => {
+  choice = matchLanguage(language.value);
+  try {
+    if (choice) localStorage.setItem('archive:talisman-maker:v001:' + langStorageKey, choice);
+    else localStorage.removeItem('archive:talisman-maker:v001:' + langStorageKey);
+  } catch {}
+  if (location.protocol !== 'file:') {
+    const url = new URL(location.href);
+    url.searchParams.delete('lang');
+    history.replaceState(null, '', url);
+  }
+  translate();
+};
+window.addEventListener('languagechange', () => { if (!choice) translate(); });
+
+/* ---------- Event Listeners ---------- */
+el('help').onclick = () => helpDialog.showModal();
+el('exportBtn').onclick = () => exportDialog.showModal();
+el('shareBtn').onclick = () => runShare();
+el('burnBtn').onclick = () => startBurnRitual();
+el('restoreBtn').onclick = () => restoreFromBurn();
+el('reburnBtn').onclick = () => startBurnRitual();
+
+el('rebrush').onclick = () => {
+  if (isBurned || isBurning) restoreFromBurn();
+  state.seed = ((state.seed * 1664525 + 1013904223) >>> 0) || 1;
+  saveState();
+  renderCurrent();
+};
+
+el('expStandard').onclick = () => runExport('standard');
+el('expTransparent').onclick = () => runExport('transparent');
+el('expWallpaper').onclick = () => runExport('wallpaper');
+el('expA4').onclick = () => runExport('a4');
+
+for (const id of ['catBanish', 'catBless', 'catLuck']) {
+  el(id).onclick = event => {
+    state.category = event.currentTarget.dataset.cat;
+    syncControlsFromState();
+    saveState();
+  };
+}
+
+for (const id of ['palYellowRed', 'palYellowInk', 'palRedGold', 'palRiceRed']) {
+  el(id).onclick = event => {
+    if (isBurned || isBurning) restoreFromBurn();
+    state.palette = event.currentTarget.dataset.palette;
+    syncControlsFromState();
+    saveState();
+    renderCurrent();
+  };
+}
+
+el('mainText').oninput = event => {
+  if (isBurned || isBurning) restoreFromBurn();
+  state.text = event.target.value;
+  state.presetId = '';
+  renderPresets();
+  saveState();
+  renderCurrent();
+};
+
+el('dedicationInput').oninput = event => {
+  if (isBurned || isBurning) restoreFromBurn();
+  state.dedication = event.target.value;
+  saveState();
+  renderCurrent();
+};
+
+el('headerSelect').onchange = event => {
+  if (isBurned || isBurning) restoreFromBurn();
+  state.header = event.target.value;
+  saveState();
+  renderCurrent();
+};
+
+el('sealSelect').onchange = event => {
+  if (isBurned || isBurning) restoreFromBurn();
+  state.seal = event.target.value;
+  saveState();
+  renderCurrent();
+};
+
+const stylePanel = el('stylePanel');
+const styleToggle = el('styleToggle');
+styleToggle.onclick = () => {
+  const open = stylePanel.classList.toggle('open');
+  styleToggle.setAttribute('aria-expanded', String(open));
+};
+el('styleDone').onclick = () => {
+  stylePanel.classList.remove('open');
+  styleToggle.setAttribute('aria-expanded', 'false');
+};
+
+document.addEventListener('keydown', event => {
+  if (event.key === '?' && !event.ctrlKey && !event.metaKey && !event.altKey) {
+    const tag = document.activeElement && document.activeElement.tagName;
+    if (tag !== 'INPUT' && tag !== 'TEXTAREA' && tag !== 'SELECT' && !helpDialog.open) {
+      event.preventDefault();
+      helpDialog.showModal();
+    }
+  }
+});
+
+// Close dialogs on backdrop click
+for (const dlg of [helpDialog, exportDialog]) {
+  dlg.addEventListener('click', event => {
+    if (event.target === dlg) dlg.close();
+  });
+}
+
+syncControlsFromState();
+translate();
+renderCurrent();
+</script>
+<script>
+(function enableDownload() {
+  if (!/^https?:$/.test(location.protocol)) return;
+  const link = document.createElement('a');
+  link.href = location.pathname;
+  link.download = 'talisman-maker-' + RELEASE + '.html';
+  link.dataset.text = 'download';
+  link.textContent = messages[document.documentElement.lang].download;
+  document.querySelector('dialog footer')?.prepend(link);
+  document.addEventListener('keydown',event=>{
+    if (event.defaultPrevented || !event.cancelable || event.altKey || event.shiftKey ||
+        event.ctrlKey===event.metaKey || event.key.toLowerCase()!=='s') return;
+    event.preventDefault();
+    if (!event.repeat) link.click();
+  });
+})();
+</script>
+</body>
+</html>
