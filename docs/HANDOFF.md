@@ -62,3 +62,11 @@ node tools/preview.mjs
 ## 已知限制與下一步
 - 本機文字依作業系統內建楷／宋字體渲染，不同裝置字形略有差異，均以多層墨韻與飛白紋理調和。
 - 下一步：由「GH 發布員」完成首次 GitHub 建倉、推送、Pages 啟用與公開目錄收錄；未來視實測回饋決定是否新增更多符頭或進階印章自訂字。
+
+## GitHub 發布紀錄（GH 發布員）
+- **發布時間**：2026-12-26T09:37:01.865Z
+- **GitHub 儲存庫**：https://github.com/peterkuo/talisman-maker（Public，分支 `main`）
+- **Pages 來源**：`main` 根目錄（`/`）
+- **正式網址**：https://peterkuo.github.io/talisman-maker/
+- **發布版號**：v001
+- **公關佇列**：已透過 `publish-app.mjs talisman-maker --sync --queue` 投遞至 `webApps` 待合批收錄。
