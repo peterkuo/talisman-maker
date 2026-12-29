@@ -13,3 +13,6 @@
   - `node ../webapp-kit/tools/stability-lint.mjs talisman-maker`
   - `node ../webapp-kit/tools/stability-smoke.mjs talisman-maker`
 - 本專案遵守共用規範（[webapp-kit/AGENTS.md](../webapp-kit/AGENTS.md)）與備援快照 [docs/WEBAPP-RULES.md](docs/WEBAPP-RULES.md)。
+
+
+維護「符紙與儀式感」前、送驗與交付前，先讀 [知識庫第一層](docs/KNOWLEDGE.md) 的 `keep-talisman-maker` 及原決議。依 [驗收索引](tools/test-profile.json) 與前版獨立封存比對。缺件、衝突或改變真人取捨時，暫停相關自動改寫及放行，保留原始證據。 執行 `node --test tests/constitution.test.mjs`。指紋異動須核對前一份獨立封存與取代授權，不得為使測試通過而重建。
